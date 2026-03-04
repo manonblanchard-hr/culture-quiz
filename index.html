@@ -1,264 +1,237 @@
-import { useState } from "react";
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Culture Map Quiz · Prose</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Georgia,'Times New Roman',serif;min-height:100vh;background:#F1ECE0}
+button{font-family:Georgia,'Times New Roman',serif;cursor:pointer}
+#app{min-height:100vh}
 
-const COLORS = {
-  noir: "#323429", foret: "#4D523C", vertLight: "#DCE0D2",
-  creme: "#F1ECE0", cremeLight: "#F9F7F2",
-  sorbet: "#c5765a", lilas: "#EAD7F3", bleu: "#A2C6D1", vert: "#B9C2A6"
-};
+/* ── OVERLAY FICHE ── */
+#fiche-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:100;overflow-y:auto;padding:2rem 1rem}
+#fiche-overlay.open{display:flex;flex-direction:column;align-items:center;gap:1.5rem}
+.fiche-controls{display:flex;gap:0.75rem;align-items:center;background:white;padding:0.75rem 1.5rem;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,0.15);flex-wrap:wrap;justify-content:center}
+.fiche-controls button{padding:0.5rem 1.2rem;border-radius:8px;border:none;background:#4D523C;color:#F9F7F2;font-family:'Inter',sans-serif;font-size:0.82rem;cursor:pointer;font-weight:500}
+.lang-btn{background:transparent!important;border:1.5px solid #4D523C!important;color:#4D523C!important}
+.lang-btn.active{background:#4D523C!important;color:#F9F7F2!important}
 
-const Proselogo = ({ size = 48, light = false }) => (
-  <svg width={size * 3.2} height={size} viewBox="0 0 160 50" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <text x="0" y="42" fontFamily="Georgia, 'Times New Roman', serif" fontSize="48" fontWeight="400" fill={light ? COLORS.cremeLight : COLORS.foret} letterSpacing="-1">prose</text>
-  </svg>
-);
+/* A4 page */
+.page{width:794px;min-height:1123px;background:#F9F7F2;position:relative;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,0.2)}
+.header{background:#4D523C;padding:2rem 2.5rem 1.6rem;display:flex;justify-content:space-between;align-items:flex-end}
+.logo-text{font-family:'Playfair Display',Georgia,serif;font-size:2.8rem;color:#F9F7F2;letter-spacing:-1px;line-height:1;font-weight:400}
+.header-right{text-align:right}
+.header-tag{font-size:0.62rem;color:#DCE0D2;letter-spacing:2px;text-transform:uppercase;opacity:0.75;margin-bottom:0.2rem}
+.header-title{font-family:'Playfair Display',serif;font-size:1.05rem;color:#F9F7F2;font-weight:400}
+.header-sub{font-size:0.72rem;color:#DCE0D2;opacity:0.7;margin-top:0.1rem}
+.accent-bar{height:5px;background:linear-gradient(90deg,#c5765a 0%,#A2C6D1 33%,#B9C2A6 66%,#EAD7F3 100%)}
+.intro-band{background:#F1ECE0;padding:1.1rem 2.5rem;border-bottom:1px solid #DCE0D2}
+.intro-text{font-size:0.8rem;color:#4D523C;line-height:1.6;font-style:italic;opacity:0.9}
+.legend{display:flex;justify-content:center;gap:2rem;padding:0.8rem 2rem;align-items:center}
+.legend-item{display:flex;align-items:center;gap:0.5rem}
+.legend-dot{width:8px;height:8px;border-radius:50%}
+.legend-text{font-size:0.62rem;color:#4D523C;opacity:0.8}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:1.4rem 2rem 1rem;grid-template-rows:repeat(4,auto)}
+.card{padding:0.9rem 1rem 0.9rem 0;border-bottom:1px solid #DCE0D2;display:flex;flex-direction:column;gap:0.4rem}
+.card:nth-child(odd){padding-right:1.2rem;border-right:1px solid #DCE0D2}
+.card:nth-child(even){padding-left:1.2rem}
+.card:nth-last-child(-n+2){border-bottom:none}
+.card-header{display:flex;align-items:center;gap:0.5rem}
+.card-emoji{font-size:1rem}
+.card-label{font-size:0.7rem;font-weight:600;color:#323429;text-transform:uppercase;letter-spacing:1px}
+.card-accent{width:22px;height:2.5px;border-radius:2px}
+.scale-row{display:flex;align-items:center;gap:0.5rem;margin:0.2rem 0}
+.scale-label{font-size:0.6rem;color:#4D523C;width:70px;line-height:1.2;opacity:0.85}
+.scale-label.right{text-align:right}
+.scale-track{flex:1;height:4px;background:#DCE0D2;border-radius:2px;position:relative}
+.scale-fr{position:absolute;left:15%;top:50%;transform:translate(-50%,-50%);width:8px;height:8px;border-radius:50%;background:#323429;border:1.5px solid white;box-shadow:0 0 0 1.5px #4D523C}
+.scale-us{position:absolute;left:82%;top:50%;transform:translate(-50%,-50%);width:8px;height:8px;border-radius:50%;background:white;border:2px solid #4D523C}
+.card-insight{font-size:0.68rem;color:#323429;line-height:1.5;opacity:0.75;font-style:italic}
+.key-band{margin:0 2rem;border-radius:12px;background:#4D523C;padding:1rem 1.5rem;display:flex;gap:1rem;align-items:flex-start}
+.key-icon{font-size:1.4rem}
+.key-title{font-family:'Playfair Display',serif;font-size:0.85rem;color:#F9F7F2;font-weight:600;margin-bottom:0.3rem}
+.key-text{font-size:0.68rem;color:#DCE0D2;line-height:1.55;opacity:0.9}
+.footer{background:#F1ECE0;border-top:1px solid #DCE0D2;padding:0.9rem 2.5rem;display:flex;justify-content:space-between;align-items:center;position:absolute;bottom:0;left:0;right:0}
+.footer-left{font-size:0.62rem;color:#4D523C;opacity:0.6;line-height:1.5}
+.footer-right{font-size:0.62rem;color:#4D523C;opacity:0.6;text-align:right}
+@media print{body{background:white;padding:0}.fiche-controls{display:none}.page{box-shadow:none;width:210mm;min-height:297mm}}
+@media(max-width:850px){.page{width:100%;min-height:auto}}
+</style>
+</head>
+<body>
+<div id="app"></div>
 
-const translations = {
-  fr: {
-    title: "Culture Map", subtitle: "France × États-Unis",
-    intro: "Vous travaillez avec des collègues de l'autre côté de l'Atlantique. Parfois tout roule. Parfois... quelque chose cloche, sans vraiment savoir pourquoi. Ce quiz vous aide à comprendre ces petits écarts qui font les grands malentendus.",
-    start: "Commencer le quiz", next: "Question suivante →", finish: "Voir mes résultats",
-    question: "Situation", of: "sur", yourAnswer: "Votre réaction naturelle ?",
-    madeBy: "Un outil Prose · People & Culture",
-    results: {
-      title: "Votre profil culturel", subtitle: "Voici comment vous vous positionnez sur les 8 échelles de la Culture Map",
-      insight: "Ce que ça révèle", cta: "Télécharger la fiche synthèse", restart: "Recommencer",
-      intro: "Vos réponses dessinent une façon de travailler. Ni meilleure, ni moins bonne — juste différente. Et c'est exactement là que tout devient intéressant."
-    },
-    axes: ["Communiquer","Donner du feedback","Convaincre","Manager","Décider","Faire confiance","Débattre","Gérer le temps"],
-  },
-  en: {
-    title: "Culture Map", subtitle: "France × United States",
-    intro: "You work with colleagues on the other side of the Atlantic. Sometimes it flows. Sometimes... something feels off, without really knowing why. This quiz helps you understand those small gaps that lead to big misunderstandings.",
-    start: "Start the quiz", next: "Next question →", finish: "See my results",
-    question: "Situation", of: "of", yourAnswer: "What would you naturally do?",
-    madeBy: "A Prose tool · People & Culture",
-    results: {
-      title: "Your cultural profile", subtitle: "Here's how you position yourself on the 8 Culture Map scales",
-      insight: "What this reveals", cta: "Download the summary sheet", restart: "Start over",
-      intro: "Your answers paint a picture of how you work. Not better, not worse — just different. And that's exactly where things get interesting."
-    },
-    axes: ["Communicating","Giving feedback","Persuading","Leading","Deciding","Trusting","Disagreeing","Scheduling"],
-  }
-};
+<!-- ── FICHE OVERLAY ── -->
+<div id="fiche-overlay">
+  <div class="fiche-controls">
+    <span style="font-size:0.82rem;color:#323429;font-weight:500;font-family:Inter,sans-serif">Langue :</span>
+    <button class="lang-btn active" id="f-btn-fr" onclick="ficheLang('fr')">🇫🇷 Français</button>
+    <button class="lang-btn" id="f-btn-en" onclick="ficheLang('en')">🇺🇸 English</button>
+    <button onclick="window.print()" style="font-family:Inter,sans-serif">⬇ Télécharger PDF</button>
+    <button onclick="closeFiche()" style="background:transparent!important;border:1.5px solid #4D523C!important;color:#4D523C!important;font-family:Inter,sans-serif">← Retour au quiz</button>
+  </div>
 
-const questions = {
-  fr: [
-    { axis:0, emoji:"💬", axisLabel:"Communiquer", scenario:"Votre collègue américain vous envoie un email enthousiaste : \"Great job on the report! Really impressive work. Looking forward to our next steps!\" Vous avez pourtant l'impression que quelque chose lui a déplu dans votre rapport...", question:"Quelle est votre première réaction ?", options:[{text:"Je prends le compliment au pied de la lettre, tout va bien.",score:1,pole:"us"},{text:"Je lis entre les lignes : il y a sûrement une critique voilée.",score:-1,pole:"fr"},{text:"Je lui demande directement s'il a des retours précis.",score:0,pole:"mid"}], insight:"Les Américains expriment souvent enthousiasme et critique séparément. Un compliment peut être sincère ET suivre un feedback critique. Les Français, habitués à l'implicite, cherchent ce qui se cache derrière les mots." },
-    { axis:1, emoji:"📝", axisLabel:"Donner du feedback", scenario:"Vous devez donner un retour à votre collègue sur sa présentation. Elle avait de bonnes idées, mais la structure était vraiment confuse et la conclusion inexistante.", question:"Comment formulez-vous votre retour ?", options:[{text:"\"Ta présentation avait de super idées ! La structure pourrait être plus claire, et il manquait une vraie conclusion — mais le fond est là !\"",score:1,pole:"us"},{text:"\"Les idées sont bonnes, mais la structure est confuse et il n'y a pas de conclusion. Il faut retravailler ça.\"",score:-1,pole:"fr"},{text:"\"C'était intéressant. Tu avais des points forts, et des axes à améliorer — tu veux qu'on en parle ?\"",score:0,pole:"mid"}], insight:"Les Américains utilisent le \"feedback sandwich\" : positif, négatif, positif. Les Français vont droit au but. Résultat : les Français paraissent brutaux aux Américains, et les Américains paraissent flous aux Français." },
-    { axis:2, emoji:"🎯", axisLabel:"Convaincre", scenario:"Vous proposez une nouvelle façon d'organiser les réunions d'équipe transatlantique. Vous devez convaincre votre manager.", question:"Comment présentez-vous votre idée ?", options:[{text:"Je commence par les bénéfices concrets, les chiffres, ce que ça change en pratique. La logique vient après si besoin.",score:1,pole:"us"},{text:"J'explique d'abord le contexte, la problématique, les principes qui justifient le changement — puis je présente la solution.",score:-1,pole:"fr"},{text:"Je montre un exemple réel, puis j'explique pourquoi ça marche.",score:0,pole:"mid"}], insight:"Les Français pensent en déductif : théorie → application. Les Américains pensent en inductif : cas concret → principe. En réunion mixte, les Français semblent \"trop abstraits\" et les Américains semblent \"sauter aux conclusions\"." },
-    { axis:3, emoji:"🏛️", axisLabel:"Manager", scenario:"Votre chef vous demande de faire quelque chose d'une façon que vous pensez être inefficace. Vous avez une meilleure approche en tête.", question:"Que faites-vous ?", options:[{text:"J'exécute la demande. Ce n'est pas mon rôle de remettre en question.",score:-1,pole:"fr_hier"},{text:"Je lui soumets mon approche directement, en réunion, devant l'équipe.",score:-1,pole:"fr"},{text:"Je demande un moment pour en discuter avec lui, je lui présente mon idée et je laisse la décision finale.",score:1,pole:"us"}], insight:"Paradoxe franco-américain : les Français ont une hiérarchie plus marquée, mais challengent plus facilement leur manager en public. Les Américains semblent plus \"flat\" mais contestent rarement ouvertement leur chef." },
-    { axis:4, emoji:"⚡", axisLabel:"Décider", scenario:"En réunion, votre équipe américaine veut prendre une décision sur un projet avant la fin du call. Vous estimez qu'il manque encore des informations.", question:"Quelle est votre position ?", options:[{text:"On décide maintenant avec ce qu'on a. On ajustera si besoin.",score:1,pole:"us"},{text:"Je freine : mieux vaut reporter et décider avec tous les éléments.",score:-1,pole:"fr"},{text:"Je propose une décision partielle sur ce qu'on sait, et on planifie un point de validation.",score:0,pole:"mid"}], insight:"Les Américains décident vite et itèrent. Les Français prennent le temps d'analyser avant de décider — mais une fois la décision prise, ils l'appliquent fermement. Deux rythmes, une même destination." },
-    { axis:5, emoji:"🤝", axisLabel:"Faire confiance", scenario:"Vous travaillez pour la première fois avec un nouveau collègue basé à New York. Vous avez eu deux calls de 30 min très efficaces.", question:"Quel est votre niveau de confiance en lui ?", options:[{text:"Élevé. Il est compétent, nos échanges ont bien marché. Je lui fais confiance pour avancer.",score:1,pole:"us"},{text:"Limité. Je le connais à peine. La confiance se construit dans le temps.",score:-1,pole:"fr"},{text:"Moyen. Je lui fais confiance sur les tâches, mais je reste prudent sur les sujets sensibles.",score:0,pole:"mid"}], insight:"Les Américains font confiance sur la base des résultats (task-based trust) : vite accordée, vite retirée. Les Français construisent la confiance sur la relation dans le temps (relationship-based trust). La confiance américaine peut sembler superficielle — la française, froide." },
-    { axis:6, emoji:"🔥", axisLabel:"Débattre", scenario:"En réunion, votre collègue français défend une position avec laquelle vous n'êtes pas du tout d'accord, avec insistance et un ton affirmé.", question:"Comment interprétez-vous cette situation ?", options:[{text:"Il y tient vraiment, il est impliqué dans le sujet. C'est une bonne discussion.",score:-1,pole:"fr"},{text:"Il devient agressif. Ça met une mauvaise ambiance dans l'équipe.",score:1,pole:"us"},{text:"Je ne sais pas trop comment le lire. Je laisse passer.",score:0,pole:"mid"}], insight:"Pour les Français, le débat vif est un signe d'engagement intellectuel — pas d'hostilité. Pour les Américains, un désaccord fort peut sembler une attaque personnelle. \"Il n'est pas d'accord avec mon idée\" vs \"il ne m'aime pas\"." },
-    { axis:7, emoji:"🕐", axisLabel:"Gérer le temps", scenario:"Une réunion est planifiée à 15h. À 15h05, deux collègues français ne sont pas encore connectés. Votre collègue américain est visiblement agacé.", question:"Quelle est votre lecture de la situation ?", options:[{text:"5 minutes de retard, c'est rien. On les attend, ce n'est pas grave.",score:-1,pole:"fr"},{text:"C'est un manque de respect pour le temps de tout le monde. On commence.",score:1,pole:"us"},{text:"Je préfère attendre encore 2 minutes, mais je note qu'il faut en parler.",score:0,pole:"mid"}], insight:"Les Américains ont une relation très linéaire au temps : un agenda est un contrat. Les Français ont une approche plus flexible — une réunion commence \"autour de 15h\". Deux visions légitimes qui créent une friction quotidienne." },
-  ],
-  en: [
-    { axis:0, emoji:"💬", axisLabel:"Communicating", scenario:"Your French colleague sends you a two-paragraph email to answer a simple yes/no question. They explain the context, the history, and three possible scenarios before concluding.", question:"What's your first reaction?", options:[{text:"I skim to find the answer at the end. Why so much context?",score:1,pole:"us"},{text:"I read everything carefully — all that context is probably important.",score:-1,pole:"fr"},{text:"I reply asking for a quick summary of the key point.",score:0,pole:"mid"}], insight:"French communication is 'high context': meaning lives in the context, not just the words. American communication is 'low context': be explicit, get to the point. Neither is wrong — they're just different operating systems." },
-    { axis:1, emoji:"📝", axisLabel:"Giving feedback", scenario:"Your French manager reviewed your work and said: \"It's not bad, but the structure needs rethinking and the conclusion is weak.\" You were proud of that report.", question:"How do you feel about this feedback?", options:[{text:"That's pretty harsh. Was there nothing positive to say?",score:1,pole:"us"},{text:"Fair enough — they told me exactly what to fix. That's useful.",score:-1,pole:"fr"},{text:"Okay. The message is clear, even if the delivery feels a bit direct.",score:0,pole:"mid"}], insight:"Americans cushion negative feedback with positives (the 'feedback sandwich'). French managers tend to go straight to the point. What feels 'brutal' to Americans reads as 'honest and clear' to the French." },
-    { axis:2, emoji:"🎯", axisLabel:"Persuading", scenario:"In a meeting, your French colleague spends 10 minutes explaining the theory and historical context behind a proposal before getting to the actual recommendation.", question:"What goes through your mind?", options:[{text:"Get to the point! I'll figure out the 'why' later.",score:1,pole:"us"},{text:"Good — I want to understand the full reasoning before judging the idea.",score:-1,pole:"fr"},{text:"I'm following, but I'd appreciate a summary upfront next time.",score:0,pole:"mid"}], insight:"French thinking is deductive: principle first, then application. American thinking is inductive: show me the result, then explain why. In mixed meetings, French colleagues seem 'too abstract,' Americans seem to 'jump to conclusions.'" },
-    { axis:3, emoji:"🏛️", axisLabel:"Leading", scenario:"In a team meeting, a French employee openly challenges the director's decision in front of everyone — respectfully, but firmly.", question:"How do you read the situation?", options:[{text:"That's bold — you don't usually push back on leadership in public.",score:1,pole:"us"},{text:"That seems normal. A good idea is a good idea, regardless of rank.",score:-1,pole:"fr"},{text:"Interesting. It feels unusual but the director seems fine with it.",score:0,pole:"mid"}], insight:"The French are more hierarchical in structure, but more confrontational with authority in practice. Americans appear 'flat' but often avoid openly challenging the boss. Paradox: the more hierarchical culture debates more freely." },
-    { axis:4, emoji:"⚡", axisLabel:"Deciding", scenario:"Your team reached a decision in the meeting. Two weeks later, your French colleague brings the topic back up, wanting to revisit the decision.", question:"What's your reaction?", options:[{text:"We already decided — why are we going back? Let's stay the course.",score:1,pole:"us"},{text:"Maybe we missed something. It's worth re-examining.",score:-1,pole:"fr"},{text:"I'd want to know why before agreeing to reopen the discussion.",score:0,pole:"mid"}], insight:"Americans decide fast and iterate. French teams take more time before deciding — but once committed, they stick firmly to the plan. The American 're-opening' feels chaotic to the French. The French 'slowing down' feels inefficient to Americans." },
-    { axis:5, emoji:"🤝", axisLabel:"Trusting", scenario:"You've just met your new Parisian counterpart. After two very productive video calls, you suggest moving fast on a joint project. They seem hesitant.", question:"How do you interpret their hesitation?", options:[{text:"Weird — the calls went great. Why are they holding back?",score:1,pole:"us"},{text:"They probably want to build the relationship a bit more before committing.",score:-1,pole:"fr"},{text:"I'll suggest a lower-stakes first step to build momentum.",score:0,pole:"mid"}], insight:"Americans trust based on demonstrated competence (task-based): quickly given, quickly withdrawn. The French build trust through personal relationship over time. A French colleague's caution isn't coldness — it's groundwork." },
-    { axis:6, emoji:"🔥", axisLabel:"Disagreeing", scenario:"In a brainstorm session, two French colleagues start debating heatedly — interrupting each other, speaking loudly, defending opposite positions.", question:"What do you think is happening?", options:[{text:"This is getting tense. Someone should step in to cool things down.",score:1,pole:"us"},{text:"They're both really engaged — that's a great sign for the project.",score:-1,pole:"fr"},{text:"It's intense, but seems productive. I'll observe for now.",score:0,pole:"mid"}], insight:"For the French, vigorous debate is a sign of intellectual engagement — not conflict. For Americans, loud disagreement can feel like a breakdown in team harmony. 'They disagree with my idea' vs. 'They don't like me.'" },
-    { axis:7, emoji:"🕐", axisLabel:"Scheduling", scenario:"A 3pm meeting. At 3:07pm, your French colleagues haven't joined yet. No message.", question:"What do you do?", options:[{text:"We start. Respecting everyone's time means starting on time.",score:1,pole:"us"},{text:"I wait a few more minutes — maybe they're wrapping up another call.",score:-1,pole:"fr"},{text:"I send a quick message and wait 2-3 minutes max.",score:0,pole:"mid"}], insight:"Americans treat schedules as contracts: 3pm means 3pm. The French have a more flexible relationship with time — a meeting starts 'around 3.' Both are legitimate — but the friction is real and daily." },
-  ]
-};
-
-const axisDesc = {
-  fr: [
-    {low:"Implicite 🇫🇷",high:"Explicite 🇺🇸"},{low:"Direct 🇫🇷",high:"Enrobé 🇺🇸"},
-    {low:"Principe d'abord 🇫🇷",high:"Application d'abord 🇺🇸"},{low:"Hiérarchique 🇫🇷",high:"Égalitaire 🇺🇸"},
-    {low:"Analyse d'abord 🇫🇷",high:"Décision rapide 🇺🇸"},{low:"Relation d'abord 🇫🇷",high:"Compétence d'abord 🇺🇸"},
-    {low:"Confrontation directe 🇫🇷",high:"Évite le conflit 🇺🇸"},{low:"Temps flexible 🇫🇷",high:"Temps linéaire 🇺🇸"},
-  ],
-  en: [
-    {low:"High context 🇫🇷",high:"Low context 🇺🇸"},{low:"Direct feedback 🇫🇷",high:"Indirect feedback 🇺🇸"},
-    {low:"Principles-first 🇫🇷",high:"Applications-first 🇺🇸"},{low:"Hierarchical 🇫🇷",high:"Egalitarian 🇺🇸"},
-    {low:"Consensual 🇫🇷",high:"Top-down fast 🇺🇸"},{low:"Relationship trust 🇫🇷",high:"Task-based trust 🇺🇸"},
-    {low:"Confrontational 🇫🇷",high:"Avoids conflict 🇺🇸"},{low:"Flexible time 🇫🇷",high:"Linear time 🇺🇸"},
-  ]
-};
-
-const accentColors = [COLORS.sorbet, COLORS.bleu, COLORS.vert, COLORS.lilas, COLORS.sorbet, COLORS.bleu, COLORS.vert, COLORS.lilas];
-
-export default function CultureMapQuiz() {
-  const [lang, setLang] = useState(null);
-  const [step, setStep] = useState("lang");
-  const [current, setCurrent] = useState(0);
-  const [answers, setAnswers] = useState([]);
-  const [selected, setSelected] = useState(null);
-  const [showInsight, setShowInsight] = useState(false);
-  const [hovered, setHovered] = useState(null);
-
-  const t = translations[lang || "fr"];
-  const qs = questions[lang || "fr"];
-  const ad = axisDesc[lang || "fr"];
-
-  const handleAnswer = (opt) => { setSelected(opt); setShowInsight(true); };
-  const handleNext = () => {
-    setAnswers([...answers, selected]);
-    setSelected(null); setShowInsight(false);
-    if (current + 1 >= qs.length) setStep("results");
-    else setCurrent(current + 1);
-  };
-  const restart = () => { setStep("lang"); setCurrent(0); setAnswers([]); setSelected(null); setShowInsight(false); setLang(null); };
-  const getPos = (s) => s >= 1 ? 82 : s <= -1 ? 18 : 50;
-
-  const baseStyle = { fontFamily: "'Georgia', 'Times New Roman', serif", minHeight: "100vh" };
-
-  // LANG SELECTION
-  if (step === "lang") return (
-    <div style={{ ...baseStyle, background: COLORS.foret, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem" }}>
-      <div style={{ marginBottom: "2.5rem", textAlign: "center" }}>
-        <svg width="180" height="55" viewBox="0 0 180 55"><text x="4" y="48" fontFamily="Georgia,'Times New Roman',serif" fontSize="52" fontWeight="400" fill={COLORS.cremeLight} letterSpacing="-1">prose</text></svg>
-      </div>
-      <div style={{ background: COLORS.cremeLight, borderRadius: "20px", padding: "2.5rem 3rem", maxWidth: "440px", width: "100%", textAlign: "center" }}>
-        <div style={{ fontSize: "2.2rem", marginBottom: "0.5rem" }}>🌍</div>
-        <h2 style={{ color: COLORS.noir, fontSize: "1.4rem", fontWeight: "700", margin: "0 0 0.3rem" }}>Culture Map Quiz</h2>
-        <p style={{ color: COLORS.foret, fontSize: "0.85rem", margin: "0 0 2rem", opacity: 0.8 }}>France × United States</p>
-        <p style={{ color: COLORS.noir, fontSize: "0.9rem", marginBottom: "2rem", opacity: 0.7 }}>Choose your language / Choisissez votre langue</p>
-        <div style={{ display: "flex", gap: "1rem", justifyContent: "center" }}>
-          {[{l:"fr",label:"🇫🇷 Français"},{l:"en",label:"🇺🇸 English"}].map(({l,label}) => (
-            <button key={l} onClick={() => { setLang(l); setStep("intro"); }}
-              style={{ padding: "0.85rem 1.8rem", borderRadius: "50px", border: `2px solid ${COLORS.foret}`, background: hovered===l ? COLORS.foret : "transparent", color: hovered===l ? COLORS.cremeLight : COLORS.foret, fontSize: "0.95rem", fontWeight: "600", cursor: "pointer", transition: "all 0.2s", fontFamily: "Georgia, serif" }}
-              onMouseEnter={() => setHovered(l)} onMouseLeave={() => setHovered(null)}>{label}</button>
-          ))}
-        </div>
-      </div>
-      <p style={{ color: COLORS.vertLight, fontSize: "0.72rem", marginTop: "2rem", opacity: 0.6 }}>{translations.fr.madeBy}</p>
-    </div>
-  );
-
-  // INTRO
-  if (step === "intro") return (
-    <div style={{ ...baseStyle, background: COLORS.creme, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem" }}>
-      <div style={{ maxWidth: "580px", width: "100%", textAlign: "center" }}>
-        <div style={{ marginBottom: "2rem" }}>
-          <svg width="140" height="44" viewBox="0 0 180 55"><text x="4" y="48" fontFamily="Georgia,'Times New Roman',serif" fontSize="52" fontWeight="400" fill={COLORS.foret} letterSpacing="-1">prose</text></svg>
-        </div>
-        <div style={{ display: "inline-block", background: COLORS.foret, color: COLORS.cremeLight, fontSize: "0.72rem", letterSpacing: "2px", textTransform: "uppercase", padding: "0.35rem 1rem", borderRadius: "50px", marginBottom: "1.2rem" }}>Culture Map · People & Culture</div>
-        <h1 style={{ color: COLORS.noir, fontSize: "2rem", fontWeight: "700", marginBottom: "0.3rem" }}>🌍 {t.title}</h1>
-        <p style={{ color: COLORS.foret, fontSize: "0.95rem", marginBottom: "2rem" }}>{t.subtitle}</p>
-        <div style={{ background: "white", borderRadius: "16px", padding: "1.75rem 2rem", marginBottom: "2rem", border: `1px solid ${COLORS.vertLight}`, textAlign: "left" }}>
-          <p style={{ color: COLORS.noir, fontSize: "0.95rem", lineHeight: "1.75", margin: 0 }}>{t.intro}</p>
-        </div>
-        <div style={{ display: "flex", justifyContent: "center", gap: "0.6rem", marginBottom: "1.5rem", flexWrap: "wrap" }}>
-          {qs.map((q,i) => <span key={i} style={{ fontSize: "1.4rem" }}>{q.emoji}</span>)}
-        </div>
-        <p style={{ color: COLORS.foret, fontSize: "0.8rem", marginBottom: "2rem", opacity: 0.7 }}>{qs.length} {lang==="fr" ? "situations · ~5 minutes" : "situations · ~5 minutes"}</p>
-        <button onClick={() => setStep("quiz")} style={{ padding: "1rem 3rem", borderRadius: "50px", border: "none", background: COLORS.foret, color: COLORS.cremeLight, fontSize: "1rem", fontWeight: "600", cursor: "pointer", fontFamily: "Georgia, serif", letterSpacing: "0.5px" }}>{t.start}</button>
+  <div class="page" id="fiche-page">
+    <div class="header">
+      <div class="logo-text">prose</div>
+      <div class="header-right">
+        <div class="header-tag" id="h-tag">People & Culture · Onboarding</div>
+        <div class="header-title" id="h-title">Culture Map — France × États-Unis</div>
+        <div class="header-sub" id="h-sub">Inspiré du livre d'Erin Meyer · The Culture Map</div>
       </div>
     </div>
-  );
-
-  // QUIZ
-  if (step === "quiz") {
-    const q = qs[current];
-    const accent = accentColors[current];
-    const progress = (current / qs.length) * 100;
-    return (
-      <div style={{ ...baseStyle, background: COLORS.cremeLight, display: "flex", flexDirection: "column", alignItems: "center", padding: "2rem" }}>
-        {/* Header */}
-        <div style={{ width: "100%", maxWidth: "640px", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
-          <svg width="90" height="28" viewBox="0 0 180 55"><text x="4" y="48" fontFamily="Georgia,'Times New Roman',serif" fontSize="52" fontWeight="400" fill={COLORS.foret} letterSpacing="-1">prose</text></svg>
-          <span style={{ color: COLORS.foret, fontSize: "0.8rem", opacity: 0.7 }}>{t.question} {current+1} {t.of} {qs.length}</span>
-        </div>
-        {/* Progress */}
-        <div style={{ width: "100%", maxWidth: "640px", marginBottom: "1.5rem" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.4rem" }}>
-            <span style={{ fontSize: "0.75rem", color: COLORS.foret, fontWeight: "600" }}>{q.emoji} {q.axisLabel}</span>
-          </div>
-          <div style={{ height: "3px", background: COLORS.vertLight, borderRadius: "2px" }}>
-            <div style={{ height: "100%", width: `${progress}%`, background: accent, borderRadius: "2px", transition: "width 0.4s ease" }} />
-          </div>
-        </div>
-        {/* Card */}
-        <div style={{ maxWidth: "640px", width: "100%", background: "white", borderRadius: "20px", border: `1px solid ${COLORS.vertLight}`, padding: "2rem", boxShadow: "0 4px 24px rgba(50,52,41,0.06)" }}>
-          <div style={{ background: COLORS.creme, borderRadius: "12px", padding: "1.4rem", marginBottom: "1.5rem", borderLeft: `4px solid ${accent}` }}>
-            <p style={{ color: COLORS.noir, lineHeight: "1.7", margin: 0, fontSize: "0.92rem" }}>{q.scenario}</p>
-          </div>
-          <p style={{ color: COLORS.foret, fontSize: "0.75rem", marginBottom: "0.9rem", textTransform: "uppercase", letterSpacing: "1.5px", opacity: 0.8 }}>{t.yourAnswer}</p>
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
-            {q.options.map((opt, i) => {
-              const isSel = selected === opt;
-              return (
-                <button key={i} onClick={() => !selected && handleAnswer(opt)}
-                  style={{ padding: "1rem 1.2rem", borderRadius: "10px", border: `1.5px solid ${isSel ? accent : COLORS.vertLight}`, background: isSel ? COLORS.creme : "white", color: COLORS.noir, textAlign: "left", cursor: selected ? "default" : "pointer", fontSize: "0.88rem", lineHeight: "1.55", transition: "all 0.2s", fontFamily: "Georgia, serif" }}>
-                  {opt.text}
-                </button>
-              );
-            })}
-          </div>
-          {showInsight && (
-            <div style={{ marginTop: "1.4rem", background: COLORS.cremeLight, borderRadius: "12px", padding: "1.2rem", border: `1px solid ${COLORS.vertLight}` }}>
-              <p style={{ color: accent, fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "1.5px", marginBottom: "0.5rem", fontWeight: "700" }}>💡 {lang==="fr" ? "À savoir" : "Insight"}</p>
-              <p style={{ color: COLORS.noir, fontSize: "0.87rem", lineHeight: "1.65", margin: 0 }}>{q.insight}</p>
-            </div>
-          )}
-          {showInsight && (
-            <button onClick={handleNext} style={{ marginTop: "1.4rem", width: "100%", padding: "0.95rem", borderRadius: "10px", border: "none", background: COLORS.foret, color: COLORS.cremeLight, fontSize: "0.95rem", fontWeight: "600", cursor: "pointer", fontFamily: "Georgia, serif" }}>
-              {current+1 >= qs.length ? t.finish : t.next}
-            </button>
-          )}
-        </div>
-        <p style={{ color: COLORS.foret, fontSize: "0.7rem", marginTop: "1.5rem", opacity: 0.4 }}>{t.madeBy}</p>
-      </div>
-    );
-  }
-
-  // RESULTS
-  return (
-    <div style={{ ...baseStyle, background: COLORS.creme, display: "flex", flexDirection: "column", alignItems: "center", padding: "2rem" }}>
-      <div style={{ maxWidth: "660px", width: "100%" }}>
-        <div style={{ textAlign: "center", marginBottom: "2rem" }}>
-          <svg width="120" height="38" viewBox="0 0 180 55"><text x="4" y="48" fontFamily="Georgia,'Times New Roman',serif" fontSize="52" fontWeight="400" fill={COLORS.foret} letterSpacing="-1">prose</text></svg>
-          <div style={{ marginTop: "1rem", display: "inline-block", background: COLORS.foret, color: COLORS.cremeLight, fontSize: "0.7rem", letterSpacing: "2px", textTransform: "uppercase", padding: "0.3rem 1rem", borderRadius: "50px" }}>Culture Map · People & Culture</div>
-          <h1 style={{ color: COLORS.noir, fontSize: "1.6rem", fontWeight: "700", margin: "1rem 0 0.3rem" }}>🎯 {t.results.title}</h1>
-          <p style={{ color: COLORS.foret, fontSize: "0.82rem", opacity: 0.7, marginBottom: "1rem" }}>{t.results.subtitle}</p>
-          <div style={{ background: "white", borderRadius: "12px", padding: "1.2rem 1.5rem", border: `1px solid ${COLORS.vertLight}`, textAlign: "left" }}>
-            <p style={{ color: COLORS.noir, fontSize: "0.9rem", lineHeight: "1.65", margin: 0 }}>{t.results.intro}</p>
-          </div>
-        </div>
-
-        {answers.map((ans, i) => {
-          const q = qs[i]; const pos = getPos(ans.score); const accent = accentColors[i]; const desc = ad[i];
-          return (
-            <div key={i} style={{ background: "white", borderRadius: "14px", padding: "1.2rem 1.5rem", marginBottom: "0.75rem", border: `1px solid ${COLORS.vertLight}` }}>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.75rem" }}>
-                <span style={{ fontSize: "0.88rem", fontWeight: "700", color: COLORS.noir }}>{q.emoji} {q.axisLabel}</span>
-                <span style={{ fontSize: "0.75rem", color: COLORS.foret, opacity: 0.6 }}>{ans.score >= 1 ? "🇺🇸" : ans.score <= -1 ? "🇫🇷" : "⚖️"}</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                <span style={{ fontSize: "0.65rem", color: COLORS.foret, width: "85px", textAlign: "right", lineHeight: "1.3", opacity: 0.8 }}>{desc.low}</span>
-                <div style={{ flex: 1, height: "5px", background: COLORS.cremeLight, borderRadius: "3px", position: "relative", border: `1px solid ${COLORS.vertLight}` }}>
-                  <div style={{ position: "absolute", left: `${pos}%`, top: "50%", transform: "translate(-50%,-50%)", width: "13px", height: "13px", borderRadius: "50%", background: accent, boxShadow: `0 0 8px ${accent}88` }} />
-                </div>
-                <span style={{ fontSize: "0.65rem", color: COLORS.foret, width: "85px", lineHeight: "1.3", opacity: 0.8 }}>{desc.high}</span>
-              </div>
-            </div>
-          );
-        })}
-
-        <div style={{ background: COLORS.foret, borderRadius: "16px", padding: "1.5rem 2rem", margin: "2rem 0", textAlign: "center" }}>
-          <p style={{ color: COLORS.vertLight, fontSize: "0.85rem", marginBottom: "1.2rem", lineHeight: "1.6" }}>
-            {lang==="fr" ? "📄 Gardez ces repères avec vous — téléchargez la fiche synthèse Culture Map." : "📄 Keep these insights with you — download the Culture Map summary sheet."}
-          </p>
-          <button
-            onClick={() => {
-              // Ouvre la fiche synthèse — remplacer l'URL par l'URL hébergée de fiche-synthese.html
-              const ficheUrl = "fiche-synthese.html";
-              window.open(ficheUrl, "_blank");
-            }}
-            style={{ padding: "0.85rem 2rem", borderRadius: "50px", border: `1.5px solid ${COLORS.vertLight}`, background: COLORS.sorbet, color: COLORS.cremeLight, fontSize: "0.9rem", fontWeight: "600", cursor: "pointer", fontFamily: "Georgia, serif" }}>
-            {t.results.cta} ↓
-          </button>
-        </div>
-
-        <div style={{ textAlign: "center" }}>
-          <button onClick={restart} style={{ padding: "0.7rem 1.8rem", borderRadius: "50px", border: `1.5px solid ${COLORS.foret}`, background: "transparent", color: COLORS.foret, fontSize: "0.85rem", cursor: "pointer", fontFamily: "Georgia, serif" }}>↩ {t.results.restart}</button>
-        </div>
-        <p style={{ textAlign: "center", color: COLORS.foret, fontSize: "0.7rem", marginTop: "2rem", opacity: 0.4 }}>{t.madeBy}</p>
+    <div class="accent-bar"></div>
+    <div class="intro-band">
+      <p class="intro-text" id="intro-text">Travailler ensemble, c'est naviguer entre des façons de faire qui semblent évidentes pour les uns — et surprenantes pour les autres. Ces 8 repères ne sont pas des cases : ce sont des tendances culturelles. Les connaître, c'est déjà mieux collaborer.</p>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#323429;border:1.5px solid white;box-shadow:0 0 0 1.5px #4D523C"></div><span class="legend-text" id="leg-fr">🇫🇷 Tendance française</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:white;border:2px solid #4D523C"></div><span class="legend-text" id="leg-us">🇺🇸 Tendance américaine</span></div>
+    </div>
+    <div class="grid">
+      <div class="card"><div class="card-header"><span class="card-emoji">💬</span><span class="card-label" id="c1-label">Communiquer</span><div class="card-accent" style="background:#c5765a"></div></div><div class="scale-row"><span class="scale-label right" id="c1-left">Implicite 🇫🇷</span><div class="scale-track"><div class="scale-fr"></div><div class="scale-us"></div></div><span class="scale-label" id="c1-right">Explicite 🇺🇸</span></div><p class="card-insight" id="c1-insight">Les Français lisent entre les lignes. Les Américains disent exactement ce qu'ils pensent. Un enthousiasme américain peut sembler excessif — un silence français peut sembler hostile.</p></div>
+      <div class="card"><div class="card-header"><span class="card-emoji">📝</span><span class="card-label" id="c2-label">Donner du feedback</span><div class="card-accent" style="background:#A2C6D1"></div></div><div class="scale-row"><span class="scale-label right" id="c2-left">Direct 🇫🇷</span><div class="scale-track"><div class="scale-fr"></div><div class="scale-us" style="left:78%"></div></div><span class="scale-label" id="c2-right">Enrobé 🇺🇸</span></div><p class="card-insight" id="c2-insight">Le Français critique franchement. L'Américain utilise le "feedback sandwich". Résultat : le Français paraît brutal, l'Américain paraît flou.</p></div>
+      <div class="card"><div class="card-header"><span class="card-emoji">🎯</span><span class="card-label" id="c3-label">Convaincre</span><div class="card-accent" style="background:#B9C2A6"></div></div><div class="scale-row"><span class="scale-label right" id="c3-left">Principe d'abord 🇫🇷</span><div class="scale-track"><div class="scale-fr"></div><div class="scale-us"></div></div><span class="scale-label" id="c3-right">Application d'abord 🇺🇸</span></div><p class="card-insight" id="c3-insight">Les Français partent du "pourquoi" théorique. Les Américains montrent le résultat concret d'abord. En réunion mixte : l'un semble abstrait, l'autre pressé.</p></div>
+      <div class="card"><div class="card-header"><span class="card-emoji">🏛️</span><span class="card-label" id="c4-label">Manager</span><div class="card-accent" style="background:#EAD7F3"></div></div><div class="scale-row"><span class="scale-label right" id="c4-left">Hiérarchique 🇫🇷</span><div class="scale-track"><div class="scale-fr"></div><div class="scale-us" style="left:78%"></div></div><span class="scale-label" id="c4-right">Égalitaire 🇺🇸</span></div><p class="card-insight" id="c4-insight">Paradoxe : les Français ont plus de hiérarchie mais challengent plus librement leur chef. Les Américains semblent "flat" mais contestent rarement en public.</p></div>
+      <div class="card"><div class="card-header"><span class="card-emoji">⚡</span><span class="card-label" id="c5-label">Décider</span><div class="card-accent" style="background:#c5765a"></div></div><div class="scale-row"><span class="scale-label right" id="c5-left">Analyse d'abord 🇫🇷</span><div class="scale-track"><div class="scale-fr"></div><div class="scale-us"></div></div><span class="scale-label" id="c5-right">Décision rapide 🇺🇸</span></div><p class="card-insight" id="c5-insight">Les Américains décident vite et itèrent. Les Français prennent le temps mais exécutent fermement. Deux rythmes, une même destination.</p></div>
+      <div class="card"><div class="card-header"><span class="card-emoji">🤝</span><span class="card-label" id="c6-label">Faire confiance</span><div class="card-accent" style="background:#A2C6D1"></div></div><div class="scale-row"><span class="scale-label right" id="c6-left">Relation d'abord 🇫🇷</span><div class="scale-track"><div class="scale-fr"></div><div class="scale-us" style="left:80%"></div></div><span class="scale-label" id="c6-right">Compétence d'abord 🇺🇸</span></div><p class="card-insight" id="c6-insight">Les Américains font confiance sur les résultats. Les Français ont besoin de temps et de relation. La prudence française n'est pas de la froideur — c'est du soin.</p></div>
+      <div class="card"><div class="card-header"><span class="card-emoji">🔥</span><span class="card-label" id="c7-label">Débattre</span><div class="card-accent" style="background:#B9C2A6"></div></div><div class="scale-row"><span class="scale-label right" id="c7-left">Confrontation directe 🇫🇷</span><div class="scale-track"><div class="scale-fr"></div><div class="scale-us" style="left:80%"></div></div><span class="scale-label" id="c7-right">Évite le conflit 🇺🇸</span></div><p class="card-insight" id="c7-insight">Pour les Français, débattre vif = engagement intellectuel. Pour les Américains, ça ressemble à une attaque. Le désaccord porte sur l'idée, jamais sur la personne.</p></div>
+      <div class="card"><div class="card-header"><span class="card-emoji">🕐</span><span class="card-label" id="c8-label">Gérer le temps</span><div class="card-accent" style="background:#EAD7F3"></div></div><div class="scale-row"><span class="scale-label right" id="c8-left">Temps flexible 🇫🇷</span><div class="scale-track"><div class="scale-fr"></div><div class="scale-us"></div></div><span class="scale-label" id="c8-right">Temps linéaire 🇺🇸</span></div><p class="card-insight" id="c8-insight">15h = 15h pour un Américain. "Autour de 15h" pour un Français. Pas de mauvaise volonté — deux rapports au temps également légitimes.</p></div>
+    </div>
+    <div class="key-band">
+      <div class="key-icon">🌍</div>
+      <div>
+        <div class="key-title" id="key-title">Ce que ces 8 échelles ont en commun</div>
+        <p class="key-text" id="key-text">Aucune culture n'est meilleure qu'une autre. Ces écarts ne sont pas des défauts — ce sont des logiques différentes, également cohérentes. Les comprendre, c'est cesser de juger et commencer à collaborer vraiment. La curiosité est le seul outil universel.</p>
       </div>
     </div>
-  );
+    <div style="height:80px"></div>
+    <div class="footer">
+      <div class="footer-left"><span id="f-ref">Référence : Erin Meyer — The Culture Map (PublicAffairs, 2014)</span><br><span id="f-tool">Outil People & Culture · Prose · Usage interne</span></div>
+      <div class="footer-right"><span id="f-quiz">Complétez le quiz interactif</span><br><span style="opacity:0.4">culture-map.prose.com</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const C={noir:"#323429",foret:"#4D523C",vertLight:"#DCE0D2",creme:"#F1ECE0",cremeLight:"#F9F7F2",sorbet:"#c5765a",lilas:"#EAD7F3",bleu:"#A2C6D1",vert:"#B9C2A6"};
+const accents=[C.sorbet,C.bleu,C.vert,C.lilas,C.sorbet,C.bleu,C.vert,C.lilas];
+
+// ── FICHE LOGIC ──
+const ficheContent={
+  fr:{"h-tag":"People & Culture · Onboarding","h-title":"Culture Map — France × États-Unis","h-sub":"Inspiré du livre d'Erin Meyer · The Culture Map","intro-text":"Travailler ensemble, c'est naviguer entre des façons de faire qui semblent évidentes pour les uns — et surprenantes pour les autres. Ces 8 repères ne sont pas des cases : ce sont des tendances culturelles. Les connaître, c'est déjà mieux collaborer.","leg-fr":"🇫🇷 Tendance française","leg-us":"🇺🇸 Tendance américaine","c1-label":"Communiquer","c1-left":"Implicite 🇫🇷","c1-right":"Explicite 🇺🇸","c1-insight":"Les Français lisent entre les lignes. Les Américains disent exactement ce qu'ils pensent. Un enthousiasme américain peut sembler excessif — un silence français peut sembler hostile.","c2-label":"Donner du feedback","c2-left":"Direct 🇫🇷","c2-right":"Enrobé 🇺🇸","c2-insight":"Le Français critique franchement. L'Américain utilise le \"feedback sandwich\". Résultat : le Français paraît brutal, l'Américain paraît flou.","c3-label":"Convaincre","c3-left":"Principe d'abord 🇫🇷","c3-right":"Application d'abord 🇺🇸","c3-insight":"Les Français partent du \"pourquoi\" théorique. Les Américains montrent le résultat concret d'abord. En réunion mixte : l'un semble abstrait, l'autre pressé.","c4-label":"Manager","c4-left":"Hiérarchique 🇫🇷","c4-right":"Égalitaire 🇺🇸","c4-insight":"Paradoxe : les Français ont plus de hiérarchie mais challengent plus librement leur chef. Les Américains semblent \"flat\" mais contestent rarement en public.","c5-label":"Décider","c5-left":"Analyse d'abord 🇫🇷","c5-right":"Décision rapide 🇺🇸","c5-insight":"Les Américains décident vite et itèrent. Les Français prennent le temps mais exécutent fermement. Deux rythmes, une même destination.","c6-label":"Faire confiance","c6-left":"Relation d'abord 🇫🇷","c6-right":"Compétence d'abord 🇺🇸","c6-insight":"Les Américains font confiance sur les résultats. Les Français ont besoin de temps et de relation. La prudence française n'est pas de la froideur — c'est du soin.","c7-label":"Débattre","c7-left":"Confrontation directe 🇫🇷","c7-right":"Évite le conflit 🇺🇸","c7-insight":"Pour les Français, débattre vif = engagement intellectuel. Pour les Américains, ça ressemble à une attaque. Le désaccord porte sur l'idée, jamais sur la personne.","c8-label":"Gérer le temps","c8-left":"Temps flexible 🇫🇷","c8-right":"Temps linéaire 🇺🇸","c8-insight":"15h = 15h pour un Américain. \"Autour de 15h\" pour un Français. Pas de mauvaise volonté — deux rapports au temps également légitimes.","key-title":"Ce que ces 8 échelles ont en commun","key-text":"Aucune culture n'est meilleure qu'une autre. Ces écarts ne sont pas des défauts — ce sont des logiques différentes, également cohérentes. Les comprendre, c'est cesser de juger et commencer à collaborer vraiment. La curiosité est le seul outil universel.","f-ref":"Référence : Erin Meyer — The Culture Map (PublicAffairs, 2014)","f-tool":"Outil People & Culture · Prose · Usage interne","f-quiz":"Complétez le quiz interactif"},
+  en:{"h-tag":"People & Culture · Onboarding","h-title":"Culture Map — France × United States","h-sub":"Based on Erin Meyer's book · The Culture Map","intro-text":"Working together means navigating ways of doing things that feel obvious to some — and surprising to others. These 8 reference points aren't boxes: they're cultural tendencies. Understanding them is already the first step to better collaboration.","leg-fr":"🇫🇷 French tendency","leg-us":"🇺🇸 American tendency","c1-label":"Communicating","c1-left":"High context 🇫🇷","c1-right":"Low context 🇺🇸","c1-insight":"The French read between the lines. Americans say exactly what they mean. American enthusiasm may seem excessive — French silence may seem hostile.","c2-label":"Giving feedback","c2-left":"Direct 🇫🇷","c2-right":"Indirect 🇺🇸","c2-insight":"The French give blunt criticism. Americans use the \"feedback sandwich\". Result: the French seem harsh, Americans seem vague.","c3-label":"Persuading","c3-left":"Principles-first 🇫🇷","c3-right":"Applications-first 🇺🇸","c3-insight":"The French start with the theoretical \"why\". Americans lead with concrete results. In mixed meetings: one seems abstract, the other impatient.","c4-label":"Leading","c4-left":"Hierarchical 🇫🇷","c4-right":"Egalitarian 🇺🇸","c4-insight":"Paradox: the French have more hierarchy but challenge their managers more openly. Americans appear \"flat\" but rarely push back in public.","c5-label":"Deciding","c5-left":"Consensual 🇫🇷","c5-right":"Top-down fast 🇺🇸","c5-insight":"Americans decide fast and iterate. The French take time but execute firmly. Two rhythms, the same destination.","c6-label":"Trusting","c6-left":"Relationship trust 🇫🇷","c6-right":"Task-based trust 🇺🇸","c6-insight":"Americans trust based on results. The French need time and relationship first. French caution isn't coldness — it's care.","c7-label":"Disagreeing","c7-left":"Confrontational 🇫🇷","c7-right":"Avoids conflict 🇺🇸","c7-insight":"For the French, fierce debate = intellectual engagement. For Americans, it can feel like an attack. Disagreement is about the idea, never the person.","c8-label":"Scheduling","c8-left":"Flexible time 🇫🇷","c8-right":"Linear time 🇺🇸","c8-insight":"3pm means 3pm to an American. \"Around 3\" to a French colleague. No bad intent — two equally valid relationships with time.","key-title":"What all 8 scales have in common","key-text":"No culture is better than another. These gaps aren't flaws — they're different logics, each equally coherent. Understanding them means stopping judgment and starting real collaboration. Curiosity is the only universal tool.","f-ref":"Reference: Erin Meyer — The Culture Map (PublicAffairs, 2014)","f-tool":"People & Culture tool · Prose · Internal use","f-quiz":"Take the interactive quiz"}
+};
+
+function ficheLang(l){
+  const d=ficheContent[l];
+  Object.keys(d).forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=d[id];});
+  document.getElementById('f-btn-fr').classList.toggle('active',l==='fr');
+  document.getElementById('f-btn-en').classList.toggle('active',l==='en');
 }
+function openFiche(lang){
+  ficheLang(lang||'fr');
+  document.getElementById('fiche-overlay').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeFiche(){
+  document.getElementById('fiche-overlay').classList.remove('open');
+  document.body.style.overflow='';
+}
+
+// ── QUIZ LOGIC ──
+const T={
+  fr:{title:"Culture Map",subtitle:"France × États-Unis",intro:"Vous travaillez avec des collègues de l'autre côté de l'Atlantique. Parfois tout roule. Parfois... quelque chose cloche, sans vraiment savoir pourquoi. Ce quiz vous aide à comprendre ces petits écarts qui font les grands malentendus.",start:"Commencer le quiz",next:"Question suivante →",finish:"Voir mes résultats",question:"Situation",of:"sur",yourAnswer:"Votre réaction naturelle ?",madeBy:"Un outil Prose · People & Culture",results:{title:"Votre profil culturel",subtitle:"Voici comment vous vous positionnez sur les 8 échelles de la Culture Map",cta:"Télécharger la fiche synthèse",restart:"Recommencer",intro:"Vos réponses dessinent une façon de travailler. Ni meilleure, ni moins bonne — juste différente. Et c'est exactement là que tout devient intéressant."}},
+  en:{title:"Culture Map",subtitle:"France × United States",intro:"You work with colleagues on the other side of the Atlantic. Sometimes it flows. Sometimes... something feels off, without really knowing why. This quiz helps you understand those small gaps that lead to big misunderstandings.",start:"Start the quiz",next:"Next question →",finish:"See my results",question:"Situation",of:"of",yourAnswer:"What would you naturally do?",madeBy:"A Prose tool · People & Culture",results:{title:"Your cultural profile",subtitle:"Here's how you position yourself on the 8 Culture Map scales",cta:"Download the summary sheet",restart:"Start over",intro:"Your answers paint a picture of how you work. Not better, not worse — just different. And that's exactly where things get interesting."}}
+};
+const Q={
+  fr:[
+    {emoji:"💬",axisLabel:"Communiquer",scenario:"Votre collègue américain vous envoie un email enthousiaste : \"Great job on the report! Really impressive work. Looking forward to our next steps!\" Vous avez pourtant l'impression que quelque chose lui a déplu dans votre rapport...",options:[{text:"Je prends le compliment au pied de la lettre, tout va bien.",score:1},{text:"Je lis entre les lignes : il y a sûrement une critique voilée.",score:-1},{text:"Je lui demande directement s'il a des retours précis.",score:0}],insight:"Les Américains expriment souvent enthousiasme et critique séparément. Un compliment peut être sincère ET suivre un feedback critique. Les Français, habitués à l'implicite, cherchent ce qui se cache derrière les mots."},
+    {emoji:"📝",axisLabel:"Donner du feedback",scenario:"Vous devez donner un retour à votre collègue sur sa présentation. Elle avait de bonnes idées, mais la structure était vraiment confuse et la conclusion inexistante.",options:[{text:"\"Ta présentation avait de super idées ! La structure pourrait être plus claire, et il manquait une vraie conclusion — mais le fond est là !\"",score:1},{text:"\"Les idées sont bonnes, mais la structure est confuse et il n'y a pas de conclusion. Il faut retravailler ça.\"",score:-1},{text:"\"C'était intéressant. Tu avais des points forts, et des axes à améliorer — tu veux qu'on en parle ?\"",score:0}],insight:"Les Américains utilisent le \"feedback sandwich\" : positif, négatif, positif. Les Français vont droit au but. Résultat : les Français paraissent brutaux aux Américains, et les Américains paraissent flous aux Français."},
+    {emoji:"🎯",axisLabel:"Convaincre",scenario:"Vous proposez une nouvelle façon d'organiser les réunions d'équipe transatlantique. Vous devez convaincre votre manager.",options:[{text:"Je commence par les bénéfices concrets, les chiffres, ce que ça change en pratique.",score:1},{text:"J'explique d'abord le contexte, la problématique, les principes — puis je présente la solution.",score:-1},{text:"Je montre un exemple réel, puis j'explique pourquoi ça marche.",score:0}],insight:"Les Français pensent en déductif : théorie → application. Les Américains pensent en inductif : cas concret → principe. En réunion mixte, les Français semblent \"trop abstraits\" et les Américains semblent \"sauter aux conclusions\"."},
+    {emoji:"🏛️",axisLabel:"Manager",scenario:"Votre chef vous demande de faire quelque chose d'une façon que vous pensez être inefficace. Vous avez une meilleure approche en tête.",options:[{text:"J'exécute la demande. Ce n'est pas mon rôle de remettre en question.",score:-1},{text:"Je lui soumets mon approche directement, en réunion, devant l'équipe.",score:-1},{text:"Je demande un moment pour en discuter avec lui et je laisse la décision finale.",score:1}],insight:"Paradoxe franco-américain : les Français ont une hiérarchie plus marquée, mais challengent plus facilement leur manager en public. Les Américains semblent plus \"flat\" mais contestent rarement ouvertement leur chef."},
+    {emoji:"⚡",axisLabel:"Décider",scenario:"En réunion, votre équipe américaine veut prendre une décision sur un projet avant la fin du call. Vous estimez qu'il manque encore des informations.",options:[{text:"On décide maintenant avec ce qu'on a. On ajustera si besoin.",score:1},{text:"Je freine : mieux vaut reporter et décider avec tous les éléments.",score:-1},{text:"Je propose une décision partielle et on planifie un point de validation.",score:0}],insight:"Les Américains décident vite et itèrent. Les Français prennent le temps d'analyser avant de décider — mais une fois la décision prise, ils l'appliquent fermement. Deux rythmes, une même destination."},
+    {emoji:"🤝",axisLabel:"Faire confiance",scenario:"Vous travaillez pour la première fois avec un nouveau collègue basé à New York. Vous avez eu deux calls de 30 min très efficaces.",options:[{text:"Élevé. Il est compétent, nos échanges ont bien marché. Je lui fais confiance.",score:1},{text:"Limité. Je le connais à peine. La confiance se construit dans le temps.",score:-1},{text:"Moyen. Je lui fais confiance sur les tâches, mais je reste prudent.",score:0}],insight:"Les Américains font confiance sur la base des résultats (task-based trust). Les Français construisent la confiance sur la relation dans le temps (relationship-based trust). La confiance américaine peut sembler superficielle — la française, froide."},
+    {emoji:"🔥",axisLabel:"Débattre",scenario:"En réunion, votre collègue français défend une position avec laquelle vous n'êtes pas du tout d'accord, avec insistance et un ton affirmé.",options:[{text:"Il y tient vraiment, il est impliqué dans le sujet. C'est une bonne discussion.",score:-1},{text:"Il devient agressif. Ça met une mauvaise ambiance dans l'équipe.",score:1},{text:"Je ne sais pas trop comment le lire. Je laisse passer.",score:0}],insight:"Pour les Français, le débat vif est un signe d'engagement intellectuel — pas d'hostilité. Pour les Américains, un désaccord fort peut sembler une attaque personnelle."},
+    {emoji:"🕐",axisLabel:"Gérer le temps",scenario:"Une réunion est planifiée à 15h. À 15h05, deux collègues français ne sont pas encore connectés. Votre collègue américain est visiblement agacé.",options:[{text:"5 minutes de retard, c'est rien. On les attend, ce n'est pas grave.",score:-1},{text:"C'est un manque de respect pour le temps de tout le monde. On commence.",score:1},{text:"Je préfère attendre encore 2 minutes, mais je note qu'il faut en parler.",score:0}],insight:"Les Américains ont une relation très linéaire au temps : un agenda est un contrat. Les Français ont une approche plus flexible — une réunion commence \"autour de 15h\". Deux visions légitimes qui créent une friction quotidienne."},
+  ],
+  en:[
+    {emoji:"💬",axisLabel:"Communicating",scenario:"Your French colleague sends you a two-paragraph email to answer a simple yes/no question. They explain the context, the history, and three possible scenarios before concluding.",options:[{text:"I skim to find the answer at the end. Why so much context?",score:1},{text:"I read everything carefully — all that context is probably important.",score:-1},{text:"I reply asking for a quick summary of the key point.",score:0}],insight:"French communication is 'high context': meaning lives in the context. American communication is 'low context': be explicit, get to the point. Neither is wrong — they're just different operating systems."},
+    {emoji:"📝",axisLabel:"Giving feedback",scenario:"Your French manager reviewed your work and said: \"It's not bad, but the structure needs rethinking and the conclusion is weak.\" You were proud of that report.",options:[{text:"That's pretty harsh. Was there nothing positive to say?",score:1},{text:"Fair enough — they told me exactly what to fix. That's useful.",score:-1},{text:"Okay. The message is clear, even if the delivery feels a bit direct.",score:0}],insight:"Americans cushion negative feedback with positives (the 'feedback sandwich'). French managers tend to go straight to the point. What feels 'brutal' to Americans reads as 'honest and clear' to the French."},
+    {emoji:"🎯",axisLabel:"Persuading",scenario:"In a meeting, your French colleague spends 10 minutes explaining the theory and historical context behind a proposal before getting to the actual recommendation.",options:[{text:"Get to the point! I'll figure out the 'why' later.",score:1},{text:"Good — I want to understand the full reasoning before judging the idea.",score:-1},{text:"I'm following, but I'd appreciate a summary upfront next time.",score:0}],insight:"French thinking is deductive: principle first, then application. American thinking is inductive: show me the result, then explain why. In mixed meetings, French colleagues seem 'too abstract,' Americans seem to 'jump to conclusions.'"},
+    {emoji:"🏛️",axisLabel:"Leading",scenario:"In a team meeting, a French employee openly challenges the director's decision in front of everyone — respectfully, but firmly.",options:[{text:"That's bold — you don't usually push back on leadership in public.",score:1},{text:"That seems normal. A good idea is a good idea, regardless of rank.",score:-1},{text:"Interesting. It feels unusual but the director seems fine with it.",score:0}],insight:"The French are more hierarchical in structure, but more confrontational with authority in practice. Americans appear 'flat' but often avoid openly challenging the boss."},
+    {emoji:"⚡",axisLabel:"Deciding",scenario:"Your team reached a decision in the meeting. Two weeks later, your French colleague brings the topic back up, wanting to revisit the decision.",options:[{text:"We already decided — why are we going back? Let's stay the course.",score:1},{text:"Maybe we missed something. It's worth re-examining.",score:-1},{text:"I'd want to know why before agreeing to reopen the discussion.",score:0}],insight:"Americans decide fast and iterate. French teams take more time before deciding — but once committed, they stick firmly to the plan. The American 're-opening' feels chaotic to the French."},
+    {emoji:"🤝",axisLabel:"Trusting",scenario:"You've just met your new Parisian counterpart. After two very productive video calls, you suggest moving fast on a joint project. They seem hesitant.",options:[{text:"Weird — the calls went great. Why are they holding back?",score:1},{text:"They probably want to build the relationship a bit more before committing.",score:-1},{text:"I'll suggest a lower-stakes first step to build momentum.",score:0}],insight:"Americans trust based on demonstrated competence (task-based): quickly given, quickly withdrawn. The French build trust through personal relationship over time. French caution isn't coldness — it's groundwork."},
+    {emoji:"🔥",axisLabel:"Disagreeing",scenario:"In a brainstorm session, two French colleagues start debating heatedly — interrupting each other, speaking loudly, defending opposite positions.",options:[{text:"This is getting tense. Someone should step in to cool things down.",score:1},{text:"They're both really engaged — that's a great sign for the project.",score:-1},{text:"It's intense, but seems productive. I'll observe for now.",score:0}],insight:"For the French, vigorous debate is a sign of intellectual engagement — not conflict. For Americans, loud disagreement can feel like a breakdown in team harmony."},
+    {emoji:"🕐",axisLabel:"Scheduling",scenario:"A 3pm meeting. At 3:07pm, your French colleagues haven't joined yet. No message.",options:[{text:"We start. Respecting everyone's time means starting on time.",score:1},{text:"I wait a few more minutes — maybe they're wrapping up another call.",score:-1},{text:"I send a quick message and wait 2-3 minutes max.",score:0}],insight:"Americans treat schedules as contracts: 3pm means 3pm. The French have a more flexible relationship with time — a meeting starts 'around 3.' Both are legitimate — but the friction is real and daily."},
+  ]
+};
+const AD={
+  fr:[{low:"Implicite 🇫🇷",high:"Explicite 🇺🇸"},{low:"Direct 🇫🇷",high:"Enrobé 🇺🇸"},{low:"Principe d'abord 🇫🇷",high:"Application d'abord 🇺🇸"},{low:"Hiérarchique 🇫🇷",high:"Égalitaire 🇺🇸"},{low:"Analyse d'abord 🇫🇷",high:"Décision rapide 🇺🇸"},{low:"Relation d'abord 🇫🇷",high:"Compétence d'abord 🇺🇸"},{low:"Confrontation directe 🇫🇷",high:"Évite le conflit 🇺🇸"},{low:"Temps flexible 🇫🇷",high:"Temps linéaire 🇺🇸"}],
+  en:[{low:"High context 🇫🇷",high:"Low context 🇺🇸"},{low:"Direct feedback 🇫🇷",high:"Indirect feedback 🇺🇸"},{low:"Principles-first 🇫🇷",high:"Applications-first 🇺🇸"},{low:"Hierarchical 🇫🇷",high:"Egalitarian 🇺🇸"},{low:"Consensual 🇫🇷",high:"Top-down fast 🇺🇸"},{low:"Relationship trust 🇫🇷",high:"Task-based trust 🇺🇸"},{low:"Confrontational 🇫🇷",high:"Avoids conflict 🇺🇸"},{low:"Flexible time 🇫🇷",high:"Linear time 🇺🇸"}]
+};
+
+let state={step:"lang",lang:null,current:0,answers:[],selected:null,showInsight:false};
+
+function logo(h,light){return `<svg width="${h*3.2}" height="${h}" viewBox="0 0 160 ${h+10}"><text x="0" y="${h}" font-family="Georgia,'Times New Roman',serif" font-size="${h*1.1}" fill="${light?C.cremeLight:C.foret}" letter-spacing="-1">prose</text></svg>`;}
+
+function renderLang(){return `<div style="background:${C.foret};min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem"><div style="margin-bottom:2.5rem;text-align:center">${logo(44,true)}</div><div style="background:${C.cremeLight};border-radius:20px;padding:2.5rem 3rem;max-width:440px;width:100%;text-align:center"><div style="font-size:2.2rem;margin-bottom:0.5rem">🌍</div><h2 style="color:${C.noir};font-size:1.4rem;font-weight:700;margin:0 0 0.3rem">Culture Map Quiz</h2><p style="color:${C.foret};font-size:0.85rem;margin:0 0 2rem;opacity:0.8">France × United States</p><p style="color:${C.noir};font-size:0.9rem;margin-bottom:2rem;opacity:0.7">Choose your language / Choisissez votre langue</p><div style="display:flex;gap:1rem;justify-content:center"><button id="btn-fr" style="padding:0.85rem 1.8rem;border-radius:50px;border:2px solid ${C.foret};background:transparent;color:${C.foret};font-size:0.95rem;font-weight:600;cursor:pointer">🇫🇷 Français</button><button id="btn-en" style="padding:0.85rem 1.8rem;border-radius:50px;border:2px solid ${C.foret};background:transparent;color:${C.foret};font-size:0.95rem;font-weight:600;cursor:pointer">🇺🇸 English</button></div></div><p style="color:${C.vertLight};font-size:0.72rem;margin-top:2rem;opacity:0.6">${T.fr.madeBy}</p></div>`;}
+
+function renderIntro(){const t=T[state.lang],qs=Q[state.lang];const em=qs.map(q=>`<span style="font-size:1.4rem">${q.emoji}</span>`).join("");return `<div style="background:${C.creme};min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem"><div style="max-width:580px;width:100%;text-align:center"><div style="margin-bottom:2rem">${logo(36,false)}</div><div style="display:inline-block;background:${C.foret};color:${C.cremeLight};font-size:0.72rem;letter-spacing:2px;text-transform:uppercase;padding:0.35rem 1rem;border-radius:50px;margin-bottom:1.2rem">Culture Map · People & Culture</div><h1 style="color:${C.noir};font-size:2rem;font-weight:700;margin-bottom:0.3rem">🌍 ${t.title}</h1><p style="color:${C.foret};font-size:0.95rem;margin-bottom:2rem">${t.subtitle}</p><div style="background:white;border-radius:16px;padding:1.75rem 2rem;margin-bottom:2rem;border:1px solid ${C.vertLight};text-align:left"><p style="color:${C.noir};font-size:0.95rem;line-height:1.75;margin:0">${t.intro}</p></div><div style="display:flex;justify-content:center;gap:0.6rem;margin-bottom:1.5rem;flex-wrap:wrap">${em}</div><p style="color:${C.foret};font-size:0.8rem;margin-bottom:2rem;opacity:0.7">${qs.length} situations · ~5 minutes</p><button id="btn-start" style="padding:1rem 3rem;border-radius:50px;border:none;background:${C.foret};color:${C.cremeLight};font-size:1rem;font-weight:600;cursor:pointer;letter-spacing:0.5px">${t.start}</button></div></div>`;}
+
+function renderQuiz(){
+  const t=T[state.lang],qs=Q[state.lang],q=qs[state.current],acc=accents[state.current],prog=(state.current/qs.length)*100;
+  const opts=q.options.map((o,i)=>{const sel=state.selected===i;return `<button class="opt-btn" data-i="${i}" style="padding:1rem 1.2rem;border-radius:10px;border:1.5px solid ${sel?acc:C.vertLight};background:${sel?C.creme:"white"};color:${C.noir};text-align:left;cursor:${state.selected!==null?"default":"pointer"};font-size:0.88rem;line-height:1.55;width:100%;display:block;margin-bottom:0.65rem">${o.text}</button>`;}).join("");
+  const ins=state.showInsight?`<div style="margin-top:1.4rem;background:${C.cremeLight};border-radius:12px;padding:1.2rem;border:1px solid ${C.vertLight}"><p style="color:${acc};font-size:0.72rem;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:0.5rem;font-weight:700">💡 ${state.lang==="fr"?"À savoir":"Insight"}</p><p style="color:${C.noir};font-size:0.87rem;line-height:1.65;margin:0">${q.insight}</p></div>`:"";
+  const nxt=state.showInsight?`<button id="btn-next" style="margin-top:1.4rem;width:100%;padding:0.95rem;border-radius:10px;border:none;background:${C.foret};color:${C.cremeLight};font-size:0.95rem;font-weight:600;cursor:pointer">${state.current+1>=qs.length?t.finish:t.next}</button>`:"";
+  return `<div style="background:${C.cremeLight};min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:2rem"><div style="width:100%;max-width:640px;display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem">${logo(26,false)}<span style="color:${C.foret};font-size:0.8rem;opacity:0.7">${t.question} ${state.current+1} ${t.of} ${qs.length}</span></div><div style="width:100%;max-width:640px;margin-bottom:1.5rem"><div style="margin-bottom:0.4rem"><span style="font-size:0.75rem;color:${C.foret};font-weight:600">${q.emoji} ${q.axisLabel}</span></div><div style="height:3px;background:${C.vertLight};border-radius:2px"><div style="height:100%;width:${prog}%;background:${acc};border-radius:2px;transition:width 0.4s ease"></div></div></div><div style="max-width:640px;width:100%;background:white;border-radius:20px;border:1px solid ${C.vertLight};padding:2rem;box-shadow:0 4px 24px rgba(50,52,41,0.06)"><div style="background:${C.creme};border-radius:12px;padding:1.4rem;margin-bottom:1.5rem;border-left:4px solid ${acc}"><p style="color:${C.noir};line-height:1.7;margin:0;font-size:0.92rem">${q.scenario}</p></div><p style="color:${C.foret};font-size:0.75rem;margin-bottom:0.9rem;text-transform:uppercase;letter-spacing:1.5px;opacity:0.8">${t.yourAnswer}</p>${opts}${ins}${nxt}</div><p style="color:${C.foret};font-size:0.7rem;margin-top:1.5rem;opacity:0.4">${t.madeBy}</p></div>`;
+}
+
+function renderResults(){
+  const t=T[state.lang],qs=Q[state.lang],ad=AD[state.lang];
+  const getPos=s=>s>=1?82:s<=-1?18:50;
+  const cards=state.answers.map((ans,i)=>{const q=qs[i],pos=getPos(ans.score),acc=accents[i],desc=ad[i],flag=ans.score>=1?"🇺🇸":ans.score<=-1?"🇫🇷":"⚖️";return `<div style="background:white;border-radius:14px;padding:1.2rem 1.5rem;margin-bottom:0.75rem;border:1px solid ${C.vertLight}"><div style="display:flex;justify-content:space-between;margin-bottom:0.75rem"><span style="font-size:0.88rem;font-weight:700;color:${C.noir}">${q.emoji} ${q.axisLabel}</span><span style="font-size:0.75rem">${flag}</span></div><div style="display:flex;align-items:center;gap:0.75rem"><span style="font-size:0.65rem;color:${C.foret};width:85px;text-align:right;line-height:1.3;opacity:0.8">${desc.low}</span><div style="flex:1;height:5px;background:${C.cremeLight};border-radius:3px;position:relative;border:1px solid ${C.vertLight}"><div style="position:absolute;left:${pos}%;top:50%;transform:translate(-50%,-50%);width:13px;height:13px;border-radius:50%;background:${acc};box-shadow:0 0 8px ${acc}88"></div></div><span style="font-size:0.65rem;color:${C.foret};width:85px;line-height:1.3;opacity:0.8">${desc.high}</span></div></div>`;}).join("");
+  const dlTxt=state.lang==="fr"?"📄 Gardez ces repères avec vous — téléchargez la fiche synthèse Culture Map.":"📄 Keep these insights with you — download the Culture Map summary sheet.";
+  return `<div style="background:${C.creme};min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:2rem"><div style="max-width:660px;width:100%"><div style="text-align:center;margin-bottom:2rem">${logo(34,false)}<div style="margin-top:1rem;display:inline-block;background:${C.foret};color:${C.cremeLight};font-size:0.7rem;letter-spacing:2px;text-transform:uppercase;padding:0.3rem 1rem;border-radius:50px">Culture Map · People & Culture</div><h1 style="color:${C.noir};font-size:1.6rem;font-weight:700;margin:1rem 0 0.3rem">🎯 ${t.results.title}</h1><p style="color:${C.foret};font-size:0.82rem;opacity:0.7;margin-bottom:1rem">${t.results.subtitle}</p><div style="background:white;border-radius:12px;padding:1.2rem 1.5rem;border:1px solid ${C.vertLight};text-align:left"><p style="color:${C.noir};font-size:0.9rem;line-height:1.65;margin:0">${t.results.intro}</p></div></div>${cards}<div style="background:${C.foret};border-radius:16px;padding:1.5rem 2rem;margin:2rem 0;text-align:center"><p style="color:${C.vertLight};font-size:0.85rem;margin-bottom:1.2rem;line-height:1.6">${dlTxt}</p><button id="btn-dl" style="padding:0.85rem 2rem;border-radius:50px;border:1.5px solid ${C.vertLight};background:${C.sorbet};color:${C.cremeLight};font-size:0.9rem;font-weight:600;cursor:pointer">${t.results.cta} ↓</button></div><div style="text-align:center"><button id="btn-restart" style="padding:0.7rem 1.8rem;border-radius:50px;border:1.5px solid ${C.foret};background:transparent;color:${C.foret};font-size:0.85rem;cursor:pointer">↩ ${t.results.restart}</button></div><p style="text-align:center;color:${C.foret};font-size:0.7rem;margin-top:2rem;opacity:0.4">${t.madeBy}</p></div></div>`;
+}
+
+function render(){
+  const app=document.getElementById("app");
+  if(state.step==="lang") app.innerHTML=renderLang();
+  else if(state.step==="intro") app.innerHTML=renderIntro();
+  else if(state.step==="quiz") app.innerHTML=renderQuiz();
+  else app.innerHTML=renderResults();
+  bindEvents();
+}
+
+function bindEvents(){
+  const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.addEventListener("click",fn);};
+  on("btn-fr",()=>{state.lang="fr";state.step="intro";render();});
+  on("btn-en",()=>{state.lang="en";state.step="intro";render();});
+  on("btn-start",()=>{state.step="quiz";render();});
+  on("btn-next",()=>{
+    state.answers.push({score:Q[state.lang][state.current].options[state.selected].score});
+    state.selected=null;state.showInsight=false;
+    if(state.current+1>=Q[state.lang].length)state.step="results";
+    else state.current++;
+    render();
+  });
+  on("btn-dl",()=>openFiche(state.lang));
+  on("btn-restart",()=>{state={step:"lang",lang:null,current:0,answers:[],selected:null,showInsight:false};render();});
+  document.querySelectorAll(".opt-btn").forEach(b=>{
+    b.addEventListener("click",()=>{
+      if(state.selected!==null)return;
+      state.selected=parseInt(b.dataset.i);
+      state.showInsight=true;
+      render();
+    });
+  });
+}
+
+render();
+</script>
+</body>
+</html>
