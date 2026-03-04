@@ -1,0 +1,264 @@
+import { useState } from "react";
+
+const COLORS = {
+  noir: "#323429", foret: "#4D523C", vertLight: "#DCE0D2",
+  creme: "#F1ECE0", cremeLight: "#F9F7F2",
+  sorbet: "#c5765a", lilas: "#EAD7F3", bleu: "#A2C6D1", vert: "#B9C2A6"
+};
+
+const Proselogo = ({ size = 48, light = false }) => (
+  <svg width={size * 3.2} height={size} viewBox="0 0 160 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <text x="0" y="42" fontFamily="Georgia, 'Times New Roman', serif" fontSize="48" fontWeight="400" fill={light ? COLORS.cremeLight : COLORS.foret} letterSpacing="-1">prose</text>
+  </svg>
+);
+
+const translations = {
+  fr: {
+    title: "Culture Map", subtitle: "France × États-Unis",
+    intro: "Vous travaillez avec des collègues de l'autre côté de l'Atlantique. Parfois tout roule. Parfois... quelque chose cloche, sans vraiment savoir pourquoi. Ce quiz vous aide à comprendre ces petits écarts qui font les grands malentendus.",
+    start: "Commencer le quiz", next: "Question suivante →", finish: "Voir mes résultats",
+    question: "Situation", of: "sur", yourAnswer: "Votre réaction naturelle ?",
+    madeBy: "Un outil Prose · People & Culture",
+    results: {
+      title: "Votre profil culturel", subtitle: "Voici comment vous vous positionnez sur les 8 échelles de la Culture Map",
+      insight: "Ce que ça révèle", cta: "Télécharger la fiche synthèse", restart: "Recommencer",
+      intro: "Vos réponses dessinent une façon de travailler. Ni meilleure, ni moins bonne — juste différente. Et c'est exactement là que tout devient intéressant."
+    },
+    axes: ["Communiquer","Donner du feedback","Convaincre","Manager","Décider","Faire confiance","Débattre","Gérer le temps"],
+  },
+  en: {
+    title: "Culture Map", subtitle: "France × United States",
+    intro: "You work with colleagues on the other side of the Atlantic. Sometimes it flows. Sometimes... something feels off, without really knowing why. This quiz helps you understand those small gaps that lead to big misunderstandings.",
+    start: "Start the quiz", next: "Next question →", finish: "See my results",
+    question: "Situation", of: "of", yourAnswer: "What would you naturally do?",
+    madeBy: "A Prose tool · People & Culture",
+    results: {
+      title: "Your cultural profile", subtitle: "Here's how you position yourself on the 8 Culture Map scales",
+      insight: "What this reveals", cta: "Download the summary sheet", restart: "Start over",
+      intro: "Your answers paint a picture of how you work. Not better, not worse — just different. And that's exactly where things get interesting."
+    },
+    axes: ["Communicating","Giving feedback","Persuading","Leading","Deciding","Trusting","Disagreeing","Scheduling"],
+  }
+};
+
+const questions = {
+  fr: [
+    { axis:0, emoji:"💬", axisLabel:"Communiquer", scenario:"Votre collègue américain vous envoie un email enthousiaste : \"Great job on the report! Really impressive work. Looking forward to our next steps!\" Vous avez pourtant l'impression que quelque chose lui a déplu dans votre rapport...", question:"Quelle est votre première réaction ?", options:[{text:"Je prends le compliment au pied de la lettre, tout va bien.",score:1,pole:"us"},{text:"Je lis entre les lignes : il y a sûrement une critique voilée.",score:-1,pole:"fr"},{text:"Je lui demande directement s'il a des retours précis.",score:0,pole:"mid"}], insight:"Les Américains expriment souvent enthousiasme et critique séparément. Un compliment peut être sincère ET suivre un feedback critique. Les Français, habitués à l'implicite, cherchent ce qui se cache derrière les mots." },
+    { axis:1, emoji:"📝", axisLabel:"Donner du feedback", scenario:"Vous devez donner un retour à votre collègue sur sa présentation. Elle avait de bonnes idées, mais la structure était vraiment confuse et la conclusion inexistante.", question:"Comment formulez-vous votre retour ?", options:[{text:"\"Ta présentation avait de super idées ! La structure pourrait être plus claire, et il manquait une vraie conclusion — mais le fond est là !\"",score:1,pole:"us"},{text:"\"Les idées sont bonnes, mais la structure est confuse et il n'y a pas de conclusion. Il faut retravailler ça.\"",score:-1,pole:"fr"},{text:"\"C'était intéressant. Tu avais des points forts, et des axes à améliorer — tu veux qu'on en parle ?\"",score:0,pole:"mid"}], insight:"Les Américains utilisent le \"feedback sandwich\" : positif, négatif, positif. Les Français vont droit au but. Résultat : les Français paraissent brutaux aux Américains, et les Américains paraissent flous aux Français." },
+    { axis:2, emoji:"🎯", axisLabel:"Convaincre", scenario:"Vous proposez une nouvelle façon d'organiser les réunions d'équipe transatlantique. Vous devez convaincre votre manager.", question:"Comment présentez-vous votre idée ?", options:[{text:"Je commence par les bénéfices concrets, les chiffres, ce que ça change en pratique. La logique vient après si besoin.",score:1,pole:"us"},{text:"J'explique d'abord le contexte, la problématique, les principes qui justifient le changement — puis je présente la solution.",score:-1,pole:"fr"},{text:"Je montre un exemple réel, puis j'explique pourquoi ça marche.",score:0,pole:"mid"}], insight:"Les Français pensent en déductif : théorie → application. Les Américains pensent en inductif : cas concret → principe. En réunion mixte, les Français semblent \"trop abstraits\" et les Américains semblent \"sauter aux conclusions\"." },
+    { axis:3, emoji:"🏛️", axisLabel:"Manager", scenario:"Votre chef vous demande de faire quelque chose d'une façon que vous pensez être inefficace. Vous avez une meilleure approche en tête.", question:"Que faites-vous ?", options:[{text:"J'exécute la demande. Ce n'est pas mon rôle de remettre en question.",score:-1,pole:"fr_hier"},{text:"Je lui soumets mon approche directement, en réunion, devant l'équipe.",score:-1,pole:"fr"},{text:"Je demande un moment pour en discuter avec lui, je lui présente mon idée et je laisse la décision finale.",score:1,pole:"us"}], insight:"Paradoxe franco-américain : les Français ont une hiérarchie plus marquée, mais challengent plus facilement leur manager en public. Les Américains semblent plus \"flat\" mais contestent rarement ouvertement leur chef." },
+    { axis:4, emoji:"⚡", axisLabel:"Décider", scenario:"En réunion, votre équipe américaine veut prendre une décision sur un projet avant la fin du call. Vous estimez qu'il manque encore des informations.", question:"Quelle est votre position ?", options:[{text:"On décide maintenant avec ce qu'on a. On ajustera si besoin.",score:1,pole:"us"},{text:"Je freine : mieux vaut reporter et décider avec tous les éléments.",score:-1,pole:"fr"},{text:"Je propose une décision partielle sur ce qu'on sait, et on planifie un point de validation.",score:0,pole:"mid"}], insight:"Les Américains décident vite et itèrent. Les Français prennent le temps d'analyser avant de décider — mais une fois la décision prise, ils l'appliquent fermement. Deux rythmes, une même destination." },
+    { axis:5, emoji:"🤝", axisLabel:"Faire confiance", scenario:"Vous travaillez pour la première fois avec un nouveau collègue basé à New York. Vous avez eu deux calls de 30 min très efficaces.", question:"Quel est votre niveau de confiance en lui ?", options:[{text:"Élevé. Il est compétent, nos échanges ont bien marché. Je lui fais confiance pour avancer.",score:1,pole:"us"},{text:"Limité. Je le connais à peine. La confiance se construit dans le temps.",score:-1,pole:"fr"},{text:"Moyen. Je lui fais confiance sur les tâches, mais je reste prudent sur les sujets sensibles.",score:0,pole:"mid"}], insight:"Les Américains font confiance sur la base des résultats (task-based trust) : vite accordée, vite retirée. Les Français construisent la confiance sur la relation dans le temps (relationship-based trust). La confiance américaine peut sembler superficielle — la française, froide." },
+    { axis:6, emoji:"🔥", axisLabel:"Débattre", scenario:"En réunion, votre collègue français défend une position avec laquelle vous n'êtes pas du tout d'accord, avec insistance et un ton affirmé.", question:"Comment interprétez-vous cette situation ?", options:[{text:"Il y tient vraiment, il est impliqué dans le sujet. C'est une bonne discussion.",score:-1,pole:"fr"},{text:"Il devient agressif. Ça met une mauvaise ambiance dans l'équipe.",score:1,pole:"us"},{text:"Je ne sais pas trop comment le lire. Je laisse passer.",score:0,pole:"mid"}], insight:"Pour les Français, le débat vif est un signe d'engagement intellectuel — pas d'hostilité. Pour les Américains, un désaccord fort peut sembler une attaque personnelle. \"Il n'est pas d'accord avec mon idée\" vs \"il ne m'aime pas\"." },
+    { axis:7, emoji:"🕐", axisLabel:"Gérer le temps", scenario:"Une réunion est planifiée à 15h. À 15h05, deux collègues français ne sont pas encore connectés. Votre collègue américain est visiblement agacé.", question:"Quelle est votre lecture de la situation ?", options:[{text:"5 minutes de retard, c'est rien. On les attend, ce n'est pas grave.",score:-1,pole:"fr"},{text:"C'est un manque de respect pour le temps de tout le monde. On commence.",score:1,pole:"us"},{text:"Je préfère attendre encore 2 minutes, mais je note qu'il faut en parler.",score:0,pole:"mid"}], insight:"Les Américains ont une relation très linéaire au temps : un agenda est un contrat. Les Français ont une approche plus flexible — une réunion commence \"autour de 15h\". Deux visions légitimes qui créent une friction quotidienne." },
+  ],
+  en: [
+    { axis:0, emoji:"💬", axisLabel:"Communicating", scenario:"Your French colleague sends you a two-paragraph email to answer a simple yes/no question. They explain the context, the history, and three possible scenarios before concluding.", question:"What's your first reaction?", options:[{text:"I skim to find the answer at the end. Why so much context?",score:1,pole:"us"},{text:"I read everything carefully — all that context is probably important.",score:-1,pole:"fr"},{text:"I reply asking for a quick summary of the key point.",score:0,pole:"mid"}], insight:"French communication is 'high context': meaning lives in the context, not just the words. American communication is 'low context': be explicit, get to the point. Neither is wrong — they're just different operating systems." },
+    { axis:1, emoji:"📝", axisLabel:"Giving feedback", scenario:"Your French manager reviewed your work and said: \"It's not bad, but the structure needs rethinking and the conclusion is weak.\" You were proud of that report.", question:"How do you feel about this feedback?", options:[{text:"That's pretty harsh. Was there nothing positive to say?",score:1,pole:"us"},{text:"Fair enough — they told me exactly what to fix. That's useful.",score:-1,pole:"fr"},{text:"Okay. The message is clear, even if the delivery feels a bit direct.",score:0,pole:"mid"}], insight:"Americans cushion negative feedback with positives (the 'feedback sandwich'). French managers tend to go straight to the point. What feels 'brutal' to Americans reads as 'honest and clear' to the French." },
+    { axis:2, emoji:"🎯", axisLabel:"Persuading", scenario:"In a meeting, your French colleague spends 10 minutes explaining the theory and historical context behind a proposal before getting to the actual recommendation.", question:"What goes through your mind?", options:[{text:"Get to the point! I'll figure out the 'why' later.",score:1,pole:"us"},{text:"Good — I want to understand the full reasoning before judging the idea.",score:-1,pole:"fr"},{text:"I'm following, but I'd appreciate a summary upfront next time.",score:0,pole:"mid"}], insight:"French thinking is deductive: principle first, then application. American thinking is inductive: show me the result, then explain why. In mixed meetings, French colleagues seem 'too abstract,' Americans seem to 'jump to conclusions.'" },
+    { axis:3, emoji:"🏛️", axisLabel:"Leading", scenario:"In a team meeting, a French employee openly challenges the director's decision in front of everyone — respectfully, but firmly.", question:"How do you read the situation?", options:[{text:"That's bold — you don't usually push back on leadership in public.",score:1,pole:"us"},{text:"That seems normal. A good idea is a good idea, regardless of rank.",score:-1,pole:"fr"},{text:"Interesting. It feels unusual but the director seems fine with it.",score:0,pole:"mid"}], insight:"The French are more hierarchical in structure, but more confrontational with authority in practice. Americans appear 'flat' but often avoid openly challenging the boss. Paradox: the more hierarchical culture debates more freely." },
+    { axis:4, emoji:"⚡", axisLabel:"Deciding", scenario:"Your team reached a decision in the meeting. Two weeks later, your French colleague brings the topic back up, wanting to revisit the decision.", question:"What's your reaction?", options:[{text:"We already decided — why are we going back? Let's stay the course.",score:1,pole:"us"},{text:"Maybe we missed something. It's worth re-examining.",score:-1,pole:"fr"},{text:"I'd want to know why before agreeing to reopen the discussion.",score:0,pole:"mid"}], insight:"Americans decide fast and iterate. French teams take more time before deciding — but once committed, they stick firmly to the plan. The American 're-opening' feels chaotic to the French. The French 'slowing down' feels inefficient to Americans." },
+    { axis:5, emoji:"🤝", axisLabel:"Trusting", scenario:"You've just met your new Parisian counterpart. After two very productive video calls, you suggest moving fast on a joint project. They seem hesitant.", question:"How do you interpret their hesitation?", options:[{text:"Weird — the calls went great. Why are they holding back?",score:1,pole:"us"},{text:"They probably want to build the relationship a bit more before committing.",score:-1,pole:"fr"},{text:"I'll suggest a lower-stakes first step to build momentum.",score:0,pole:"mid"}], insight:"Americans trust based on demonstrated competence (task-based): quickly given, quickly withdrawn. The French build trust through personal relationship over time. A French colleague's caution isn't coldness — it's groundwork." },
+    { axis:6, emoji:"🔥", axisLabel:"Disagreeing", scenario:"In a brainstorm session, two French colleagues start debating heatedly — interrupting each other, speaking loudly, defending opposite positions.", question:"What do you think is happening?", options:[{text:"This is getting tense. Someone should step in to cool things down.",score:1,pole:"us"},{text:"They're both really engaged — that's a great sign for the project.",score:-1,pole:"fr"},{text:"It's intense, but seems productive. I'll observe for now.",score:0,pole:"mid"}], insight:"For the French, vigorous debate is a sign of intellectual engagement — not conflict. For Americans, loud disagreement can feel like a breakdown in team harmony. 'They disagree with my idea' vs. 'They don't like me.'" },
+    { axis:7, emoji:"🕐", axisLabel:"Scheduling", scenario:"A 3pm meeting. At 3:07pm, your French colleagues haven't joined yet. No message.", question:"What do you do?", options:[{text:"We start. Respecting everyone's time means starting on time.",score:1,pole:"us"},{text:"I wait a few more minutes — maybe they're wrapping up another call.",score:-1,pole:"fr"},{text:"I send a quick message and wait 2-3 minutes max.",score:0,pole:"mid"}], insight:"Americans treat schedules as contracts: 3pm means 3pm. The French have a more flexible relationship with time — a meeting starts 'around 3.' Both are legitimate — but the friction is real and daily." },
+  ]
+};
+
+const axisDesc = {
+  fr: [
+    {low:"Implicite 🇫🇷",high:"Explicite 🇺🇸"},{low:"Direct 🇫🇷",high:"Enrobé 🇺🇸"},
+    {low:"Principe d'abord 🇫🇷",high:"Application d'abord 🇺🇸"},{low:"Hiérarchique 🇫🇷",high:"Égalitaire 🇺🇸"},
+    {low:"Analyse d'abord 🇫🇷",high:"Décision rapide 🇺🇸"},{low:"Relation d'abord 🇫🇷",high:"Compétence d'abord 🇺🇸"},
+    {low:"Confrontation directe 🇫🇷",high:"Évite le conflit 🇺🇸"},{low:"Temps flexible 🇫🇷",high:"Temps linéaire 🇺🇸"},
+  ],
+  en: [
+    {low:"High context 🇫🇷",high:"Low context 🇺🇸"},{low:"Direct feedback 🇫🇷",high:"Indirect feedback 🇺🇸"},
+    {low:"Principles-first 🇫🇷",high:"Applications-first 🇺🇸"},{low:"Hierarchical 🇫🇷",high:"Egalitarian 🇺🇸"},
+    {low:"Consensual 🇫🇷",high:"Top-down fast 🇺🇸"},{low:"Relationship trust 🇫🇷",high:"Task-based trust 🇺🇸"},
+    {low:"Confrontational 🇫🇷",high:"Avoids conflict 🇺🇸"},{low:"Flexible time 🇫🇷",high:"Linear time 🇺🇸"},
+  ]
+};
+
+const accentColors = [COLORS.sorbet, COLORS.bleu, COLORS.vert, COLORS.lilas, COLORS.sorbet, COLORS.bleu, COLORS.vert, COLORS.lilas];
+
+export default function CultureMapQuiz() {
+  const [lang, setLang] = useState(null);
+  const [step, setStep] = useState("lang");
+  const [current, setCurrent] = useState(0);
+  const [answers, setAnswers] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [showInsight, setShowInsight] = useState(false);
+  const [hovered, setHovered] = useState(null);
+
+  const t = translations[lang || "fr"];
+  const qs = questions[lang || "fr"];
+  const ad = axisDesc[lang || "fr"];
+
+  const handleAnswer = (opt) => { setSelected(opt); setShowInsight(true); };
+  const handleNext = () => {
+    setAnswers([...answers, selected]);
+    setSelected(null); setShowInsight(false);
+    if (current + 1 >= qs.length) setStep("results");
+    else setCurrent(current + 1);
+  };
+  const restart = () => { setStep("lang"); setCurrent(0); setAnswers([]); setSelected(null); setShowInsight(false); setLang(null); };
+  const getPos = (s) => s >= 1 ? 82 : s <= -1 ? 18 : 50;
+
+  const baseStyle = { fontFamily: "'Georgia', 'Times New Roman', serif", minHeight: "100vh" };
+
+  // LANG SELECTION
+  if (step === "lang") return (
+    <div style={{ ...baseStyle, background: COLORS.foret, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem" }}>
+      <div style={{ marginBottom: "2.5rem", textAlign: "center" }}>
+        <svg width="180" height="55" viewBox="0 0 180 55"><text x="4" y="48" fontFamily="Georgia,'Times New Roman',serif" fontSize="52" fontWeight="400" fill={COLORS.cremeLight} letterSpacing="-1">prose</text></svg>
+      </div>
+      <div style={{ background: COLORS.cremeLight, borderRadius: "20px", padding: "2.5rem 3rem", maxWidth: "440px", width: "100%", textAlign: "center" }}>
+        <div style={{ fontSize: "2.2rem", marginBottom: "0.5rem" }}>🌍</div>
+        <h2 style={{ color: COLORS.noir, fontSize: "1.4rem", fontWeight: "700", margin: "0 0 0.3rem" }}>Culture Map Quiz</h2>
+        <p style={{ color: COLORS.foret, fontSize: "0.85rem", margin: "0 0 2rem", opacity: 0.8 }}>France × United States</p>
+        <p style={{ color: COLORS.noir, fontSize: "0.9rem", marginBottom: "2rem", opacity: 0.7 }}>Choose your language / Choisissez votre langue</p>
+        <div style={{ display: "flex", gap: "1rem", justifyContent: "center" }}>
+          {[{l:"fr",label:"🇫🇷 Français"},{l:"en",label:"🇺🇸 English"}].map(({l,label}) => (
+            <button key={l} onClick={() => { setLang(l); setStep("intro"); }}
+              style={{ padding: "0.85rem 1.8rem", borderRadius: "50px", border: `2px solid ${COLORS.foret}`, background: hovered===l ? COLORS.foret : "transparent", color: hovered===l ? COLORS.cremeLight : COLORS.foret, fontSize: "0.95rem", fontWeight: "600", cursor: "pointer", transition: "all 0.2s", fontFamily: "Georgia, serif" }}
+              onMouseEnter={() => setHovered(l)} onMouseLeave={() => setHovered(null)}>{label}</button>
+          ))}
+        </div>
+      </div>
+      <p style={{ color: COLORS.vertLight, fontSize: "0.72rem", marginTop: "2rem", opacity: 0.6 }}>{translations.fr.madeBy}</p>
+    </div>
+  );
+
+  // INTRO
+  if (step === "intro") return (
+    <div style={{ ...baseStyle, background: COLORS.creme, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem" }}>
+      <div style={{ maxWidth: "580px", width: "100%", textAlign: "center" }}>
+        <div style={{ marginBottom: "2rem" }}>
+          <svg width="140" height="44" viewBox="0 0 180 55"><text x="4" y="48" fontFamily="Georgia,'Times New Roman',serif" fontSize="52" fontWeight="400" fill={COLORS.foret} letterSpacing="-1">prose</text></svg>
+        </div>
+        <div style={{ display: "inline-block", background: COLORS.foret, color: COLORS.cremeLight, fontSize: "0.72rem", letterSpacing: "2px", textTransform: "uppercase", padding: "0.35rem 1rem", borderRadius: "50px", marginBottom: "1.2rem" }}>Culture Map · People & Culture</div>
+        <h1 style={{ color: COLORS.noir, fontSize: "2rem", fontWeight: "700", marginBottom: "0.3rem" }}>🌍 {t.title}</h1>
+        <p style={{ color: COLORS.foret, fontSize: "0.95rem", marginBottom: "2rem" }}>{t.subtitle}</p>
+        <div style={{ background: "white", borderRadius: "16px", padding: "1.75rem 2rem", marginBottom: "2rem", border: `1px solid ${COLORS.vertLight}`, textAlign: "left" }}>
+          <p style={{ color: COLORS.noir, fontSize: "0.95rem", lineHeight: "1.75", margin: 0 }}>{t.intro}</p>
+        </div>
+        <div style={{ display: "flex", justifyContent: "center", gap: "0.6rem", marginBottom: "1.5rem", flexWrap: "wrap" }}>
+          {qs.map((q,i) => <span key={i} style={{ fontSize: "1.4rem" }}>{q.emoji}</span>)}
+        </div>
+        <p style={{ color: COLORS.foret, fontSize: "0.8rem", marginBottom: "2rem", opacity: 0.7 }}>{qs.length} {lang==="fr" ? "situations · ~5 minutes" : "situations · ~5 minutes"}</p>
+        <button onClick={() => setStep("quiz")} style={{ padding: "1rem 3rem", borderRadius: "50px", border: "none", background: COLORS.foret, color: COLORS.cremeLight, fontSize: "1rem", fontWeight: "600", cursor: "pointer", fontFamily: "Georgia, serif", letterSpacing: "0.5px" }}>{t.start}</button>
+      </div>
+    </div>
+  );
+
+  // QUIZ
+  if (step === "quiz") {
+    const q = qs[current];
+    const accent = accentColors[current];
+    const progress = (current / qs.length) * 100;
+    return (
+      <div style={{ ...baseStyle, background: COLORS.cremeLight, display: "flex", flexDirection: "column", alignItems: "center", padding: "2rem" }}>
+        {/* Header */}
+        <div style={{ width: "100%", maxWidth: "640px", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+          <svg width="90" height="28" viewBox="0 0 180 55"><text x="4" y="48" fontFamily="Georgia,'Times New Roman',serif" fontSize="52" fontWeight="400" fill={COLORS.foret} letterSpacing="-1">prose</text></svg>
+          <span style={{ color: COLORS.foret, fontSize: "0.8rem", opacity: 0.7 }}>{t.question} {current+1} {t.of} {qs.length}</span>
+        </div>
+        {/* Progress */}
+        <div style={{ width: "100%", maxWidth: "640px", marginBottom: "1.5rem" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.4rem" }}>
+            <span style={{ fontSize: "0.75rem", color: COLORS.foret, fontWeight: "600" }}>{q.emoji} {q.axisLabel}</span>
+          </div>
+          <div style={{ height: "3px", background: COLORS.vertLight, borderRadius: "2px" }}>
+            <div style={{ height: "100%", width: `${progress}%`, background: accent, borderRadius: "2px", transition: "width 0.4s ease" }} />
+          </div>
+        </div>
+        {/* Card */}
+        <div style={{ maxWidth: "640px", width: "100%", background: "white", borderRadius: "20px", border: `1px solid ${COLORS.vertLight}`, padding: "2rem", boxShadow: "0 4px 24px rgba(50,52,41,0.06)" }}>
+          <div style={{ background: COLORS.creme, borderRadius: "12px", padding: "1.4rem", marginBottom: "1.5rem", borderLeft: `4px solid ${accent}` }}>
+            <p style={{ color: COLORS.noir, lineHeight: "1.7", margin: 0, fontSize: "0.92rem" }}>{q.scenario}</p>
+          </div>
+          <p style={{ color: COLORS.foret, fontSize: "0.75rem", marginBottom: "0.9rem", textTransform: "uppercase", letterSpacing: "1.5px", opacity: 0.8 }}>{t.yourAnswer}</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+            {q.options.map((opt, i) => {
+              const isSel = selected === opt;
+              return (
+                <button key={i} onClick={() => !selected && handleAnswer(opt)}
+                  style={{ padding: "1rem 1.2rem", borderRadius: "10px", border: `1.5px solid ${isSel ? accent : COLORS.vertLight}`, background: isSel ? COLORS.creme : "white", color: COLORS.noir, textAlign: "left", cursor: selected ? "default" : "pointer", fontSize: "0.88rem", lineHeight: "1.55", transition: "all 0.2s", fontFamily: "Georgia, serif" }}>
+                  {opt.text}
+                </button>
+              );
+            })}
+          </div>
+          {showInsight && (
+            <div style={{ marginTop: "1.4rem", background: COLORS.cremeLight, borderRadius: "12px", padding: "1.2rem", border: `1px solid ${COLORS.vertLight}` }}>
+              <p style={{ color: accent, fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "1.5px", marginBottom: "0.5rem", fontWeight: "700" }}>💡 {lang==="fr" ? "À savoir" : "Insight"}</p>
+              <p style={{ color: COLORS.noir, fontSize: "0.87rem", lineHeight: "1.65", margin: 0 }}>{q.insight}</p>
+            </div>
+          )}
+          {showInsight && (
+            <button onClick={handleNext} style={{ marginTop: "1.4rem", width: "100%", padding: "0.95rem", borderRadius: "10px", border: "none", background: COLORS.foret, color: COLORS.cremeLight, fontSize: "0.95rem", fontWeight: "600", cursor: "pointer", fontFamily: "Georgia, serif" }}>
+              {current+1 >= qs.length ? t.finish : t.next}
+            </button>
+          )}
+        </div>
+        <p style={{ color: COLORS.foret, fontSize: "0.7rem", marginTop: "1.5rem", opacity: 0.4 }}>{t.madeBy}</p>
+      </div>
+    );
+  }
+
+  // RESULTS
+  return (
+    <div style={{ ...baseStyle, background: COLORS.creme, display: "flex", flexDirection: "column", alignItems: "center", padding: "2rem" }}>
+      <div style={{ maxWidth: "660px", width: "100%" }}>
+        <div style={{ textAlign: "center", marginBottom: "2rem" }}>
+          <svg width="120" height="38" viewBox="0 0 180 55"><text x="4" y="48" fontFamily="Georgia,'Times New Roman',serif" fontSize="52" fontWeight="400" fill={COLORS.foret} letterSpacing="-1">prose</text></svg>
+          <div style={{ marginTop: "1rem", display: "inline-block", background: COLORS.foret, color: COLORS.cremeLight, fontSize: "0.7rem", letterSpacing: "2px", textTransform: "uppercase", padding: "0.3rem 1rem", borderRadius: "50px" }}>Culture Map · People & Culture</div>
+          <h1 style={{ color: COLORS.noir, fontSize: "1.6rem", fontWeight: "700", margin: "1rem 0 0.3rem" }}>🎯 {t.results.title}</h1>
+          <p style={{ color: COLORS.foret, fontSize: "0.82rem", opacity: 0.7, marginBottom: "1rem" }}>{t.results.subtitle}</p>
+          <div style={{ background: "white", borderRadius: "12px", padding: "1.2rem 1.5rem", border: `1px solid ${COLORS.vertLight}`, textAlign: "left" }}>
+            <p style={{ color: COLORS.noir, fontSize: "0.9rem", lineHeight: "1.65", margin: 0 }}>{t.results.intro}</p>
+          </div>
+        </div>
+
+        {answers.map((ans, i) => {
+          const q = qs[i]; const pos = getPos(ans.score); const accent = accentColors[i]; const desc = ad[i];
+          return (
+            <div key={i} style={{ background: "white", borderRadius: "14px", padding: "1.2rem 1.5rem", marginBottom: "0.75rem", border: `1px solid ${COLORS.vertLight}` }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.75rem" }}>
+                <span style={{ fontSize: "0.88rem", fontWeight: "700", color: COLORS.noir }}>{q.emoji} {q.axisLabel}</span>
+                <span style={{ fontSize: "0.75rem", color: COLORS.foret, opacity: 0.6 }}>{ans.score >= 1 ? "🇺🇸" : ans.score <= -1 ? "🇫🇷" : "⚖️"}</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                <span style={{ fontSize: "0.65rem", color: COLORS.foret, width: "85px", textAlign: "right", lineHeight: "1.3", opacity: 0.8 }}>{desc.low}</span>
+                <div style={{ flex: 1, height: "5px", background: COLORS.cremeLight, borderRadius: "3px", position: "relative", border: `1px solid ${COLORS.vertLight}` }}>
+                  <div style={{ position: "absolute", left: `${pos}%`, top: "50%", transform: "translate(-50%,-50%)", width: "13px", height: "13px", borderRadius: "50%", background: accent, boxShadow: `0 0 8px ${accent}88` }} />
+                </div>
+                <span style={{ fontSize: "0.65rem", color: COLORS.foret, width: "85px", lineHeight: "1.3", opacity: 0.8 }}>{desc.high}</span>
+              </div>
+            </div>
+          );
+        })}
+
+        <div style={{ background: COLORS.foret, borderRadius: "16px", padding: "1.5rem 2rem", margin: "2rem 0", textAlign: "center" }}>
+          <p style={{ color: COLORS.vertLight, fontSize: "0.85rem", marginBottom: "1.2rem", lineHeight: "1.6" }}>
+            {lang==="fr" ? "📄 Gardez ces repères avec vous — téléchargez la fiche synthèse Culture Map." : "📄 Keep these insights with you — download the Culture Map summary sheet."}
+          </p>
+          <button
+            onClick={() => {
+              // Ouvre la fiche synthèse — remplacer l'URL par l'URL hébergée de fiche-synthese.html
+              const ficheUrl = "fiche-synthese.html";
+              window.open(ficheUrl, "_blank");
+            }}
+            style={{ padding: "0.85rem 2rem", borderRadius: "50px", border: `1.5px solid ${COLORS.vertLight}`, background: COLORS.sorbet, color: COLORS.cremeLight, fontSize: "0.9rem", fontWeight: "600", cursor: "pointer", fontFamily: "Georgia, serif" }}>
+            {t.results.cta} ↓
+          </button>
+        </div>
+
+        <div style={{ textAlign: "center" }}>
+          <button onClick={restart} style={{ padding: "0.7rem 1.8rem", borderRadius: "50px", border: `1.5px solid ${COLORS.foret}`, background: "transparent", color: COLORS.foret, fontSize: "0.85rem", cursor: "pointer", fontFamily: "Georgia, serif" }}>↩ {t.results.restart}</button>
+        </div>
+        <p style={{ textAlign: "center", color: COLORS.foret, fontSize: "0.7rem", marginTop: "2rem", opacity: 0.4 }}>{t.madeBy}</p>
+      </div>
+    </div>
+  );
+}
